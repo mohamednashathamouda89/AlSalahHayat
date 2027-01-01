@@ -272,26 +272,19 @@ object HadithGlassRenderer {
         compactLockMode: Boolean,
         context: Context?
     ) {
-        val textPadH = cardRect.width() * 0.08f
-        val availWidth = (cardRect.width() - textPadH * 2).toInt().coerceAtLeast(100)
+        val textPadH = cardRect.width() * 0.075f
+        val textPadV = cardRect.height() * (if (compactLockMode) 0.10f else 0.085f)
+        val availWidth = (cardRect.width() - textPadH * 2f).toInt().coerceAtLeast(80)
+        val availHeight = (cardRect.height() - textPadV * 2f).coerceAtLeast(40f)
+
         val isLightSolid = config.fillMode == WidgetFillMode.COLOR &&
             Color.luminance(config.bgColor) > 0.65f && config.blurOpacity > 40
 
         val mainColor = if (isLightSolid) Color.parseColor("#0F1B1D") else Color.WHITE
-        val srcColor = if (isLightSolid) Color.parseColor("#35504E") else Color.argb(210, 226, 236, 255)
+        val srcColor = if (isLightSolid) Color.parseColor("#35504E") else Color.argb(220, 232, 240, 255)
 
         val tf = loadTypeface(context, config.fontChoice)
         val scaleFactor = config.fontSizePercent.coerceIn(60, 160) / 100f
-
-        val baseSize = (if (compactLockMode) {
-            cardRect.height() * 0.21f
-        } else {
-            when {
-                hadith.text.length > 140 -> cardRect.width() * 0.044f
-                hadith.text.length > 90 -> cardRect.width() * 0.050f
-                else -> cardRect.width() * 0.056f
-            }
-        } * scaleFactor).coerceIn(16f, 88f)
 
         val rawText = hadith.text.trim()
         val displayBody = if (config.showProphetPrefix && !rawText.contains("رسول الله") && !rawText.contains("رَسُولُ اللَّهِ")) {
@@ -300,38 +293,79 @@ object HadithGlassRenderer {
             rawText
         }
 
-        val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = mainColor
-            textSize = baseSize
-            typeface = tf
-            setShadowLayer(4f, 0f, 1.5f, Color.argb(75, 0, 0, 0))
+        // Map RTL Arabic alignment cleanly
+        val align = when (config.textHAlign) {
+            TextHAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
+            TextHAlign.START -> Layout.Alignment.ALIGN_OPPOSITE // Right in LTR canvas -> Arabic start
+            TextHAlign.END -> Layout.Alignment.ALIGN_NORMAL     // Left in LTR canvas -> Arabic end
         }
 
-        val mainLayout = StaticLayout.Builder
-            .obtain(displayBody, 0, displayBody.length, textPaint, availWidth)
-            .setAlignment(Layout.Alignment.ALIGN_CENTER)
-            .setLineSpacing(6f, 1.28f)
-            .setMaxLines(if (compactLockMode) 3 else 7)
-            .build()
+        var fontSize = (if (compactLockMode) {
+            min(cardRect.height() * 0.24f, cardRect.width() * 0.048f)
+        } else {
+            when {
+                rawText.length > 140 -> cardRect.width() * 0.046f
+                rawText.length > 90 -> cardRect.width() * 0.052f
+                else -> cardRect.width() * 0.058f
+            }
+        } * scaleFactor).coerceIn(14f, 88f)
 
         val sourceText = if (config.showSource) "– ${hadith.source} –" else ""
+
+        val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = mainColor
+            typeface = tf
+            setShadowLayer(6f, 0f, 2f, Color.argb(120, 0, 0, 0))
+        }
         val srcPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = srcColor
-            textSize = (baseSize * 0.58f).coerceIn(13f, 38f)
             typeface = tf
+            setShadowLayer(4f, 0f, 1.5f, Color.argb(100, 0, 0, 0))
         }
-        val srcLayout = if (sourceText.isNotEmpty()) {
-            StaticLayout.Builder
-                .obtain(sourceText, 0, sourceText.length, srcPaint, availWidth)
-                .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                .setMaxLines(1)
-                .build()
-        } else null
 
-        val gap = if (srcLayout != null) baseSize * 0.42f else 0f
-        val totalHeight = mainLayout.height + gap + (srcLayout?.height ?: 0)
-        val verticalCenterOffset = if (compactLockMode) 0f else -cardRect.height() * 0.03f
-        val startY = cardRect.centerY() - totalHeight / 2f + verticalCenterOffset
+        // Auto-fit loop: guarantee the entire ﷺ prefix + Hadith + source NEVER clips!
+        var mainLayout: StaticLayout
+        var srcLayout: StaticLayout?
+        var gap: Float
+        var totalHeight: Float
+
+        while (true) {
+            textPaint.textSize = fontSize
+            srcPaint.textSize = (fontSize * 0.58f).coerceAtLeast(11f)
+            val lineSpacingMult = if (fontSize < 24f) 1.15f else 1.24f
+            mainLayout = StaticLayout.Builder
+                .obtain(displayBody, 0, displayBody.length, textPaint, availWidth)
+                .setAlignment(align)
+                .setLineSpacing(2f, lineSpacingMult)
+                .setIncludePad(true)
+                .build()
+
+            srcLayout = if (sourceText.isNotEmpty()) {
+                StaticLayout.Builder
+                    .obtain(sourceText, 0, sourceText.length, srcPaint, availWidth)
+                    .setAlignment(align)
+                    .setIncludePad(true)
+                    .build()
+            } else null
+
+            gap = if (srcLayout != null) fontSize * 0.34f else 0f
+            totalHeight = mainLayout.height + gap + (srcLayout?.height ?: 0)
+
+            if (totalHeight <= availHeight || fontSize <= 12f) {
+                break
+            }
+            fontSize -= if (fontSize > 32f) 2.5f else 1.5f
+        }
+
+        // Vertical alignment clamped strictly inside safe bounds
+        val safeTop = cardRect.top + textPadV
+        val safeBottom = cardRect.bottom - textPadV
+        val rawStartY = when (config.textVAlign) {
+            TextVAlign.TOP -> safeTop
+            TextVAlign.BOTTOM -> safeBottom - totalHeight
+            TextVAlign.CENTER -> cardRect.centerY() - totalHeight / 2f
+        }
+        val startY = rawStartY.coerceIn(safeTop, (safeBottom - totalHeight).coerceAtLeast(safeTop))
 
         canvas.save()
         canvas.translate(cardRect.left + textPadH, startY)

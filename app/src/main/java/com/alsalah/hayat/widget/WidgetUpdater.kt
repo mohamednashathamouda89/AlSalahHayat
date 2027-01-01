@@ -77,30 +77,40 @@ object WidgetUpdater {
         val prefs = AppPrefs(context)
         val config = prefs.loadWidgetDesign()
         val hadith = ContentRepository.getCurrentHadith(context)
-        val bmp = HadithGlassRenderer.renderWidgetBitmap(
-            hadith = hadith,
-            config = config,
-            widthPx = 920,
-            heightPx = 560,
-            includePreviewBackdrop = false,
-            compactLockMode = false,
-            context = context
-        )
+        val density = context.resources.displayMetrics.density
 
-        val views = RemoteViews(context.packageName, R.layout.widget_hadith_glass).apply {
-            setImageViewBitmap(R.id.iv_glass_card, bmp)
-            when (config.tapAction) {
-                com.alsalah.hayat.data.model.WidgetTapAction.NEXT ->
-                    setOnClickPendingIntent(
-                        R.id.widget_root,
-                        broadcastIntent(context, HadithGlassWidgetProvider::class.java, ACTION_NEXT_HADITH, 302)
-                    )
-                com.alsalah.hayat.data.model.WidgetTapAction.OPEN_APP ->
-                    setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 301))
-                com.alsalah.hayat.data.model.WidgetTapAction.NONE -> Unit
+        ids.forEach { id ->
+            val opts = mgr.getAppWidgetOptions(id)
+            val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320).coerceIn(140, 520)
+            val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160).coerceIn(72, 420)
+            val wPx = (wDp * density).toInt().coerceIn(480, 1100)
+            val hPx = (hDp * density).toInt().coerceIn(220, 900)
+
+            val bmp = HadithGlassRenderer.renderWidgetBitmap(
+                hadith = hadith,
+                config = config,
+                widthPx = wPx,
+                heightPx = hPx,
+                includePreviewBackdrop = false,
+                compactLockMode = hDp < 95,
+                context = context
+            )
+
+            val views = RemoteViews(context.packageName, R.layout.widget_hadith_glass).apply {
+                setImageViewBitmap(R.id.iv_glass_card, bmp)
+                when (config.tapAction) {
+                    com.alsalah.hayat.data.model.WidgetTapAction.NEXT ->
+                        setOnClickPendingIntent(
+                            R.id.widget_root,
+                            broadcastIntent(context, HadithGlassWidgetProvider::class.java, ACTION_NEXT_HADITH, 302)
+                        )
+                    com.alsalah.hayat.data.model.WidgetTapAction.OPEN_APP ->
+                        setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 301))
+                    com.alsalah.hayat.data.model.WidgetTapAction.NONE -> Unit
+                }
             }
+            mgr.updateAppWidget(id, views)
         }
-        ids.forEach { mgr.updateAppWidget(it, views) }
     }
 
     fun updateHadithLock(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {
@@ -110,23 +120,33 @@ object WidgetUpdater {
         val prefs = AppPrefs(context)
         val config = prefs.loadWidgetDesign()
         val hadith = ContentRepository.getCurrentHadith(context)
-        val bmp = HadithGlassRenderer.renderWidgetBitmap(
-            hadith = hadith,
-            config = config,
-            widthPx = 860,
-            heightPx = 220,
-            includePreviewBackdrop = false,
-            compactLockMode = true,
-            context = context
-        )
-        val views = RemoteViews(context.packageName, R.layout.widget_hadith_lock).apply {
-            setImageViewBitmap(R.id.iv_glass_card, bmp)
-            setOnClickPendingIntent(
-                R.id.widget_root,
-                broadcastIntent(context, HadithLockWidgetProvider::class.java, ACTION_NEXT_HADITH, 312)
+        val density = context.resources.displayMetrics.density
+
+        ids.forEach { id ->
+            val opts = mgr.getAppWidgetOptions(id)
+            val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320).coerceIn(140, 520)
+            val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 96).coerceIn(60, 260)
+            val wPx = (wDp * density).toInt().coerceIn(520, 1080)
+            val hPx = (hDp * density).toInt().coerceIn(240, 600)
+
+            val bmp = HadithGlassRenderer.renderWidgetBitmap(
+                hadith = hadith,
+                config = config,
+                widthPx = wPx,
+                heightPx = hPx,
+                includePreviewBackdrop = false,
+                compactLockMode = true,
+                context = context
             )
+            val views = RemoteViews(context.packageName, R.layout.widget_hadith_lock).apply {
+                setImageViewBitmap(R.id.iv_glass_card, bmp)
+                setOnClickPendingIntent(
+                    R.id.widget_root,
+                    broadcastIntent(context, HadithLockWidgetProvider::class.java, ACTION_NEXT_HADITH, 312)
+                )
+            }
+            mgr.updateAppWidget(id, views)
         }
-        ids.forEach { mgr.updateAppWidget(it, views) }
     }
 
     fun updatePrayerTimes(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {

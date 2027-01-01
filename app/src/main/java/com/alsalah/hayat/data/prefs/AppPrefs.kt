@@ -115,8 +115,10 @@ class AppPrefs(context: Context) {
         highlightColor = prefs.getInt("wd_hl_color", 0xFFFFFFFF.toInt()),
         highlightStrength = prefs.getInt("wd_hl_strength", 90),
         highlightThickness = prefs.getInt("wd_hl_thickness", 70),
-        fontChoice = ArabicFontChoice.fromKey(prefs.getString("wd_font", "amiri") ?: "amiri"),
+        fontChoice = ArabicFontChoice.fromKey(prefs.getString("wd_font", "el_messiri") ?: "el_messiri"),
         fontSizePercent = prefs.getInt("wd_font_size", 100).coerceIn(60, 160),
+        textHAlign = TextHAlign.fromKey(prefs.getString("wd_h_align", "center") ?: "center"),
+        textVAlign = TextVAlign.fromKey(prefs.getString("wd_v_align", "center") ?: "center"),
         showProphetPrefix = prefs.getBoolean("wd_show_prefix", true),
         showSource = prefs.getBoolean("wd_show_source", true),
         advancedEnabled = prefs.getBoolean("wd_adv_enabled", true),
@@ -145,6 +147,8 @@ class AppPrefs(context: Context) {
             .putInt("wd_hl_thickness", c.highlightThickness)
             .putString("wd_font", c.fontChoice.key)
             .putInt("wd_font_size", c.fontSizePercent.coerceIn(60, 160))
+            .putString("wd_h_align", c.textHAlign.key)
+            .putString("wd_v_align", c.textVAlign.key)
             .putBoolean("wd_show_prefix", c.showProphetPrefix)
             .putBoolean("wd_show_source", c.showSource)
             .putBoolean("wd_adv_enabled", c.advancedEnabled)

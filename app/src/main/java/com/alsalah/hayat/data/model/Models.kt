@@ -107,6 +107,28 @@ enum class WidgetTapAction(val key: String, val labelAr: String) {
     }
 }
 
+enum class TextHAlign(val key: String, val labelAr: String) {
+    CENTER("center", "وسط"),
+    START("start", "يمين"),
+    END("end", "يسار");
+
+    companion object {
+        fun fromKey(key: String): TextHAlign =
+            entries.firstOrNull { it.key == key } ?: CENTER
+    }
+}
+
+enum class TextVAlign(val key: String, val labelAr: String) {
+    TOP("top", "أعلى"),
+    CENTER("center", "وسط"),
+    BOTTOM("bottom", "أسفل");
+
+    companion object {
+        fun fromKey(key: String): TextVAlign =
+            entries.firstOrNull { it.key == key } ?: CENTER
+    }
+}
+
 enum class ArabicFontChoice(
     val key: String,
     val labelAr: String,
@@ -114,12 +136,15 @@ enum class ArabicFontChoice(
     val fallbackSerif: Boolean = false,
     val fallbackBold: Boolean = false
 ) {
+    EL_MESSIRI("el_messiri", "المسيري (فاخر بريميوم)", "el_messiri.ttf", fallbackSerif = true, fallbackBold = true),
+    AMIRI_BOLD("amiri_bold", "الأميري العريض (فخم)", "amiri_bold.ttf", fallbackSerif = true, fallbackBold = true),
     AMIRI("amiri", "الأميري (نسخ فاخر)", "amiri_regular.ttf", fallbackSerif = true),
-    AMIRI_BOLD("amiri_bold", "الأميري العريض", "amiri_bold.ttf", fallbackSerif = true, fallbackBold = true),
-    NOTO_NASKH("noto_naskh", "نسخ عربي أصيل", "noto_naskh.ttf", fallbackSerif = true),
+    MIRZA("mirza", "ميرزا (نسخ ملكي)", "mirza_bold.ttf", fallbackSerif = true, fallbackBold = true),
     SCHEHERAZADE("scheherazade", "شهرزاد (عثماني)", "scheherazade_new.ttf", fallbackSerif = true),
     AREF_RUQAA("aref_ruqaa", "عارف رقعة (مزخرف)", "aref_ruqaa.ttf", fallbackSerif = true),
+    NOTO_NASKH("noto_naskh", "نسخ عربي أصيل", "noto_naskh.ttf", fallbackSerif = true),
     REEM_KUFI("reem_kufi", "ريم كوفي", "reem_kufi.ttf", fallbackBold = true),
+    CHANGA("changa", "شانجا (عريض عصري)", "changa.ttf", fallbackBold = true),
     LATEEF("lateef", "لطيف (هادئ)", "lateef.ttf", fallbackSerif = true),
     CAIRO("cairo", "القاهرة (عصري)", "cairo.ttf"),
     TAJAWAL("tajawal", "تجوال (ناعم)", "tajawal.ttf"),
@@ -132,7 +157,7 @@ enum class ArabicFontChoice(
 
     companion object {
         fun fromKey(key: String): ArabicFontChoice =
-            entries.firstOrNull { it.key == key } ?: AMIRI
+            entries.firstOrNull { it.key == key } ?: EL_MESSIRI
     }
 }
 
@@ -152,8 +177,10 @@ data class WidgetDesignConfig(
     val highlightColor: Int = 0xFFFFFFFF.toInt(),
     val highlightStrength: Int = 90,
     val highlightThickness: Int = 70,
-    val fontChoice: ArabicFontChoice = ArabicFontChoice.AMIRI,
+    val fontChoice: ArabicFontChoice = ArabicFontChoice.EL_MESSIRI,
     val fontSizePercent: Int = 100,
+    val textHAlign: TextHAlign = TextHAlign.CENTER,
+    val textVAlign: TextVAlign = TextVAlign.CENTER,
     val showProphetPrefix: Boolean = true,
     val showSource: Boolean = true,
     val advancedEnabled: Boolean = true,

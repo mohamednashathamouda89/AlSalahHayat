@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -65,12 +66,13 @@ fun WidgetEditorScreen(
 
     var showFillDialog by remember { mutableStateOf(false) }
     var showFontDialog by remember { mutableStateOf(false) }
+    var showHAlignDialog by remember { mutableStateOf(false) }
+    var showVAlignDialog by remember { mutableStateOf(false) }
     var showIntervalDialog by remember { mutableStateOf(false) }
     var showShapeDialog by remember { mutableStateOf(false) }
     var showTapDialog by remember { mutableStateOf(false) }
     var showLiquidStyleDialog by remember { mutableStateOf(false) }
     var colorPickerTarget by remember { mutableStateOf<String?>(null) } // "bg" or "hl"
-    var savedBanner by remember { mutableStateOf(false) }
 
     var previewHadith by remember { mutableStateOf(ContentRepository.getCurrentHadith(context)) }
 
@@ -84,8 +86,8 @@ fun WidgetEditorScreen(
         HadithGlassRenderer.renderWidgetBitmap(
             hadith = previewHadith,
             config = config,
-            widthPx = 920,
-            heightPx = 820,
+            widthPx = 980,
+            heightPx = 720,
             includePreviewBackdrop = true,
             context = context
         ).asImageBitmap()
@@ -142,18 +144,27 @@ fun WidgetEditorScreen(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(if (savedBanner) OneUiBlue else Color(0xFF232327))
+                        .background(OneUiBlue)
                         .clickable {
                             prefs.saveWidgetDesign(config)
                             WidgetUpdater.updateAll(context)
-                            savedBanner = true
+                            Toast.makeText(
+                                context,
+                                "تم حفظ الإعدادات وتحديث الويدجت ✓",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            if (showCustomizePage) {
+                                showCustomizePage = false
+                            } else {
+                                onBack()
+                            }
                         },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
-                        contentDescription = "حفظ",
-                        tint = EditorTextPrimary,
+                        contentDescription = "حفظ ورجوع",
+                        tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -165,13 +176,13 @@ fun WidgetEditorScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .height(275.dp)
+                .aspectRatio(980f / 720f)
                 .clip(RoundedCornerShape(24.dp))
         ) {
             Image(
                 bitmap = previewBitmap,
                 contentDescription = "معاينة حية للويدجت",
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -220,6 +231,14 @@ fun WidgetEditorScreen(
                             onDec = { applyAndSave(config.copy(fontSizePercent = (config.fontSizePercent - 5).coerceAtLeast(60))) },
                             onInc = { applyAndSave(config.copy(fontSizePercent = (config.fontSizePercent + 5).coerceAtMost(160))) }
                         )
+                        GroupDivider()
+                        DropdownValueRow("المحاذاة الأفقية", config.textHAlign.labelAr) {
+                            showHAlignDialog = true
+                        }
+                        GroupDivider()
+                        DropdownValueRow("المحاذاة العمودية", config.textVAlign.labelAr) {
+                            showVAlignDialog = true
+                        }
                         GroupDivider()
                         SwitchRow("إظهار «قَالَ رَسُولُ اللَّهِ ﷺ»", config.showProphetPrefix) {
                             applyAndSave(config.copy(showProphetPrefix = it))
@@ -514,6 +533,30 @@ fun WidgetEditorScreen(
                 }
             }
         }
+    }
+
+    if (showHAlignDialog) {
+        FrostedOptionDialog(
+            title = "المحاذاة الأفقية للنص",
+            options = TextHAlign.entries.map { it.labelAr to (config.textHAlign == it) },
+            onSelect = { idx ->
+                applyAndSave(config.copy(textHAlign = TextHAlign.entries[idx]))
+                showHAlignDialog = false
+            },
+            onDismiss = { showHAlignDialog = false }
+        )
+    }
+
+    if (showVAlignDialog) {
+        FrostedOptionDialog(
+            title = "المحاذاة العمودية للنص",
+            options = TextVAlign.entries.map { it.labelAr to (config.textVAlign == it) },
+            onSelect = { idx ->
+                applyAndSave(config.copy(textVAlign = TextVAlign.entries[idx]))
+                showVAlignDialog = false
+            },
+            onDismiss = { showVAlignDialog = false }
+        )
     }
 
     if (showIntervalDialog) {
