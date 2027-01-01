@@ -2,9 +2,7 @@ package com.alsalah.hayat.data.prefs
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.alsalah.hayat.data.model.CalculationMethod
-import com.alsalah.hayat.data.model.GlassStyle
-import com.alsalah.hayat.data.model.RotationMode
+import com.alsalah.hayat.data.model.*
 
 class AppPrefs(context: Context) {
     private val prefs: SharedPreferences =
@@ -100,4 +98,56 @@ class AppPrefs(context: Context) {
         "maghrib" to getPrayerOffset("maghrib"),
         "isha" to getPrayerOffset("isha")
     )
+
+    fun loadWidgetDesign(): WidgetDesignConfig = WidgetDesignConfig(
+        bgEnabled = prefs.getBoolean("wd_bg_enabled", true),
+        fillMode = WidgetFillMode.fromKey(prefs.getString("wd_fill_mode", "blur") ?: "blur"),
+        bgColor = prefs.getInt("wd_bg_color", 0xFFFFFFFF.toInt()),
+        blurOpacity = prefs.getInt("wd_blur_opacity", 18),
+        gradientStart = prefs.getInt("wd_grad_start", 0xFF3144A8.toInt()),
+        gradientEnd = prefs.getInt("wd_grad_end", 0xFF0E2A7A.toInt()),
+        ornamentEnabled = prefs.getBoolean("wd_orn_enabled", true),
+        ornamentStyle = prefs.getInt("wd_orn_style", 2).coerceIn(0, 4),
+        ornamentOpacity = prefs.getInt("wd_orn_opacity", 24),
+        glassEnabled = prefs.getBoolean("wd_glass_enabled", true),
+        liquidMode = LiquidGlassMode.fromKey(prefs.getString("wd_liquid_mode", "liquid") ?: "liquid"),
+        glassOpacity = prefs.getInt("wd_glass_opacity", 100),
+        highlightColor = prefs.getInt("wd_hl_color", 0xFFFFFFFF.toInt()),
+        highlightStrength = prefs.getInt("wd_hl_strength", 90),
+        highlightThickness = prefs.getInt("wd_hl_thickness", 70),
+        fontChoice = ArabicFontChoice.fromKey(prefs.getString("wd_font", "default") ?: "default"),
+        showSource = prefs.getBoolean("wd_show_source", true),
+        advancedEnabled = prefs.getBoolean("wd_adv_enabled", true),
+        paddingPercent = prefs.getInt("wd_padding", 5),
+        cornersPercent = prefs.getInt("wd_corners", 85),
+        shape = WidgetShape.fromKey(prefs.getString("wd_shape", "rounded") ?: "rounded"),
+        tapAction = WidgetTapAction.fromKey(prefs.getString("wd_tap_action", "next") ?: "next")
+    )
+
+    fun saveWidgetDesign(c: WidgetDesignConfig) {
+        prefs.edit()
+            .putBoolean("wd_bg_enabled", c.bgEnabled)
+            .putString("wd_fill_mode", c.fillMode.key)
+            .putInt("wd_bg_color", c.bgColor)
+            .putInt("wd_blur_opacity", c.blurOpacity)
+            .putInt("wd_grad_start", c.gradientStart)
+            .putInt("wd_grad_end", c.gradientEnd)
+            .putBoolean("wd_orn_enabled", c.ornamentEnabled)
+            .putInt("wd_orn_style", c.ornamentStyle)
+            .putInt("wd_orn_opacity", c.ornamentOpacity)
+            .putBoolean("wd_glass_enabled", c.glassEnabled)
+            .putString("wd_liquid_mode", c.liquidMode.key)
+            .putInt("wd_glass_opacity", c.glassOpacity)
+            .putInt("wd_hl_color", c.highlightColor)
+            .putInt("wd_hl_strength", c.highlightStrength)
+            .putInt("wd_hl_thickness", c.highlightThickness)
+            .putString("wd_font", c.fontChoice.key)
+            .putBoolean("wd_show_source", c.showSource)
+            .putBoolean("wd_adv_enabled", c.advancedEnabled)
+            .putInt("wd_padding", c.paddingPercent)
+            .putInt("wd_corners", c.cornersPercent)
+            .putString("wd_shape", c.shape.key)
+            .putString("wd_tap_action", c.tapAction.key)
+            .apply()
+    }
 }

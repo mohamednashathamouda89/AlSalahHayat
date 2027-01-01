@@ -61,12 +61,94 @@ enum class GlassStyle(val key: String, val labelAr: String) {
     }
 }
 
+enum class WidgetFillMode(val key: String, val labelAr: String) {
+    THEME("theme", "الثيم"),
+    COLOR("color", "لون"),
+    GRADIENT("gradient", "تدرج"),
+    PHOTO("photo", "صورة"),
+    BLUR("blur", "ضبابية");
+
+    companion object {
+        fun fromKey(key: String): WidgetFillMode =
+            entries.firstOrNull { it.key == key } ?: BLUR
+    }
+}
+
+enum class LiquidGlassMode(val key: String, val labelAr: String) {
+    LIQUID("liquid", "زجاج سائل"),
+    FROSTED("frosted", "ضبابي ناعم"),
+    MINIMAL("minimal", "حافة خفيفة");
+
+    companion object {
+        fun fromKey(key: String): LiquidGlassMode =
+            entries.firstOrNull { it.key == key } ?: LIQUID
+    }
+}
+
+enum class WidgetShape(val key: String, val labelAr: String) {
+    ROUNDED("rounded", "دائري الحواف"),
+    SQUIRCLE("squircle", "ناعم"),
+    SQUARE("square", "مربع");
+
+    companion object {
+        fun fromKey(key: String): WidgetShape =
+            entries.firstOrNull { it.key == key } ?: ROUNDED
+    }
+}
+
+enum class WidgetTapAction(val key: String, val labelAr: String) {
+    NONE("none", "بدون"),
+    NEXT("next", "الحديث التالي"),
+    OPEN_APP("open", "فتح التطبيق");
+
+    companion object {
+        fun fromKey(key: String): WidgetTapAction =
+            entries.firstOrNull { it.key == key } ?: NEXT
+    }
+}
+
+enum class ArabicFontChoice(val key: String, val labelAr: String) {
+    SERIF("serif", "نسخ أصيل"),
+    DEFAULT("default", "حديث واضح"),
+    BOLD("bold", "عريض بارز");
+
+    companion object {
+        fun fromKey(key: String): ArabicFontChoice =
+            entries.firstOrNull { it.key == key } ?: DEFAULT
+    }
+}
+
+data class WidgetDesignConfig(
+    val bgEnabled: Boolean = true,
+    val fillMode: WidgetFillMode = WidgetFillMode.BLUR,
+    val bgColor: Int = 0xFFFFFFFF.toInt(),
+    val blurOpacity: Int = 18,
+    val gradientStart: Int = 0xFF3144A8.toInt(),
+    val gradientEnd: Int = 0xFF0E2A7A.toInt(),
+    val ornamentEnabled: Boolean = true,
+    val ornamentStyle: Int = 2, // 0..4
+    val ornamentOpacity: Int = 24,
+    val glassEnabled: Boolean = true,
+    val liquidMode: LiquidGlassMode = LiquidGlassMode.LIQUID,
+    val glassOpacity: Int = 100,
+    val highlightColor: Int = 0xFFFFFFFF.toInt(),
+    val highlightStrength: Int = 90,
+    val highlightThickness: Int = 70,
+    val fontChoice: ArabicFontChoice = ArabicFontChoice.DEFAULT,
+    val showSource: Boolean = true,
+    val advancedEnabled: Boolean = true,
+    val paddingPercent: Int = 5,
+    val cornersPercent: Int = 85,
+    val shape: WidgetShape = WidgetShape.ROUNDED,
+    val tapAction: WidgetTapAction = WidgetTapAction.NEXT
+)
+
 enum class RotationMode(val key: String, val labelAr: String, val intervalMinutes: Long) {
-    ON_UNLOCK("unlock", "مع كل قفل/فتح للشاشة (موصى به)", 0L),
+    ON_UNLOCK("unlock", "مع كل قفل شاشة", 0L),
     EVERY_15M("15m", "كل 15 دقيقة", 15L),
     EVERY_30M("30m", "كل 30 دقيقة", 30L),
     HOURLY("60m", "كل ساعة", 60L),
-    DAILY("daily", "حديث يومي", 1440L);
+    DAILY("daily", "يومياً", 1440L);
 
     companion object {
         fun fromKey(key: String): RotationMode =

@@ -70,6 +70,15 @@ class MainActivity : ComponentActivity() {
 private fun MainScaffold(prefs: AppPrefs) {
     var tab by remember { mutableIntStateOf(0) }
     var pendingAdhkarCat by remember { mutableStateOf<String?>(null) }
+    var showWidgetEditor by remember { mutableStateOf(false) }
+
+    if (showWidgetEditor) {
+        com.alsalah.hayat.ui.screens.WidgetEditorScreen(
+            prefs = prefs,
+            onBack = { showWidgetEditor = false }
+        )
+        return
+    }
 
     val items = listOf(
         Triple(0, "الرئيسية", Icons.Rounded.Home),
@@ -112,7 +121,7 @@ private fun MainScaffold(prefs: AppPrefs) {
                             pendingAdhkarCat = catId
                             tab = 2
                         },
-                        onOpenSettings = { tab = 3 }
+                        onOpenSettings = { showWidgetEditor = true }
                     )
                     1 -> HadithScreen(prefs = prefs)
                     2 -> AdhkarScreen(
@@ -120,7 +129,10 @@ private fun MainScaffold(prefs: AppPrefs) {
                         initialCategoryId = pendingAdhkarCat,
                         onConsumeInitialCategory = { pendingAdhkarCat = null }
                     )
-                    3 -> SettingsScreen(prefs = prefs)
+                    3 -> SettingsScreen(
+                        prefs = prefs,
+                        onOpenWidgetEditor = { showWidgetEditor = true }
+                    )
                 }
             }
         }

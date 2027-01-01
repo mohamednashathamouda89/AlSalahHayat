@@ -28,7 +28,10 @@ import com.alsalah.hayat.widget.ScreenUnlockService
 import com.alsalah.hayat.widget.WidgetUpdater
 
 @Composable
-fun SettingsScreen(prefs: AppPrefs) {
+fun SettingsScreen(
+    prefs: AppPrefs,
+    onOpenWidgetEditor: () -> Unit = {}
+) {
     val context = LocalContext.current
     val cities = remember { ContentRepository.getCities(context) }
 
@@ -63,6 +66,27 @@ fun SettingsScreen(prefs: AppPrefs) {
                 fontSize = 12.sp,
                 color = GoldAccent
             )
+        }
+
+        // Open Full Liquid Glass Widget Editor Button
+        item {
+            Button(
+                onClick = onOpenWidgetEditor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0A84FF))
+            ) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "محرر الزجاج السائل وزخارف الويدجت",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
         }
 
         // Live Glass Widget Preview

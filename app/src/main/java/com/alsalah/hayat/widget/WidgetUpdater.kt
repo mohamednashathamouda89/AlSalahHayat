@@ -75,31 +75,29 @@ object WidgetUpdater {
         if (ids.isEmpty()) return
 
         val prefs = AppPrefs(context)
-        val style = prefs.glassStyle
+        val config = prefs.loadWidgetDesign()
         val hadith = ContentRepository.getCurrentHadith(context)
-        val isFav = prefs.favoriteHadithIds.contains(hadith.id)
+        val bmp = HadithGlassRenderer.renderWidgetBitmap(
+            hadith = hadith,
+            config = config,
+            widthPx = 920,
+            heightPx = 560,
+            includePreviewBackdrop = false,
+            compactLockMode = false
+        )
 
         val views = RemoteViews(context.packageName, R.layout.widget_hadith_glass).apply {
-            setInt(R.id.widget_root, "setBackgroundResource", backgroundRes(style))
-            setTextViewText(R.id.tv_category_badge, hadith.category)
-            setTextViewText(R.id.tv_hadith_text, hadith.text)
-            setTextColor(R.id.tv_hadith_text, primaryTextColor(style))
-            val sourceLine = if (hadith.narrator.isNotBlank()) "${hadith.source} • ${hadith.narrator}" else hadith.source
-            setTextViewText(R.id.tv_hadith_source, sourceLine)
-            setTextColor(R.id.tv_hadith_source, secondaryTextColor(style))
-            setImageViewResource(
-                R.id.btn_fav,
-                if (isFav) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
-            )
-            setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 301))
-            setOnClickPendingIntent(
-                R.id.btn_next,
-                broadcastIntent(context, HadithGlassWidgetProvider::class.java, ACTION_NEXT_HADITH, 302)
-            )
-            setOnClickPendingIntent(
-                R.id.btn_fav,
-                broadcastIntent(context, HadithGlassWidgetProvider::class.java, ACTION_TOGGLE_FAV_HADITH, 303)
-            )
+            setImageViewBitmap(R.id.iv_glass_card, bmp)
+            when (config.tapAction) {
+                com.alsalah.hayat.data.model.WidgetTapAction.NEXT ->
+                    setOnClickPendingIntent(
+                        R.id.widget_root,
+                        broadcastIntent(context, HadithGlassWidgetProvider::class.java, ACTION_NEXT_HADITH, 302)
+                    )
+                com.alsalah.hayat.data.model.WidgetTapAction.OPEN_APP ->
+                    setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 301))
+                com.alsalah.hayat.data.model.WidgetTapAction.NONE -> Unit
+            }
         }
         ids.forEach { mgr.updateAppWidget(it, views) }
     }
@@ -108,13 +106,21 @@ object WidgetUpdater {
         val ids = mgr.getAppWidgetIds(ComponentName(context, HadithLockWidgetProvider::class.java))
         if (ids.isEmpty()) return
 
+        val prefs = AppPrefs(context)
+        val config = prefs.loadWidgetDesign()
         val hadith = ContentRepository.getCurrentHadith(context)
+        val bmp = HadithGlassRenderer.renderWidgetBitmap(
+            hadith = hadith,
+            config = config,
+            widthPx = 860,
+            heightPx = 220,
+            includePreviewBackdrop = false,
+            compactLockMode = true
+        )
         val views = RemoteViews(context.packageName, R.layout.widget_hadith_lock).apply {
-            setTextViewText(R.id.tv_lock_hadith, hadith.text)
-            setTextViewText(R.id.tv_lock_source, hadith.source)
-            setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 311))
+            setImageViewBitmap(R.id.iv_glass_card, bmp)
             setOnClickPendingIntent(
-                R.id.btn_next,
+                R.id.widget_root,
                 broadcastIntent(context, HadithLockWidgetProvider::class.java, ACTION_NEXT_HADITH, 312)
             )
         }
