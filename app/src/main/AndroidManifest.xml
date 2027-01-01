@@ -60,6 +60,51 @@
                 android:resource="@xml/hadith_lock_widget_info" />
         </receiver>
 
+        <!-- Hadith Square Widget (2x2) -->
+        <receiver
+            android:name=".widget.HadithSquareWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_hadith_square_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.alsalah.hayat.ACTION_NEXT_HADITH" />
+                <action android:name="com.alsalah.hayat.ACTION_REFRESH_ALL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hadith_square_widget_info" />
+        </receiver>
+
+        <!-- Hadith Tall Widget (4x3) -->
+        <receiver
+            android:name=".widget.HadithTallWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_hadith_tall_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.alsalah.hayat.ACTION_NEXT_HADITH" />
+                <action android:name="com.alsalah.hayat.ACTION_REFRESH_ALL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hadith_tall_widget_info" />
+        </receiver>
+
+        <!-- Hadith Compact Pill Widget (2x1 OneUI Lock Screen) -->
+        <receiver
+            android:name=".widget.HadithPillWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_hadith_pill_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.alsalah.hayat.ACTION_NEXT_HADITH" />
+                <action android:name="com.alsalah.hayat.ACTION_REFRESH_ALL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hadith_pill_widget_info" />
+        </receiver>
+
         <!-- Prayer Times Glass Widget -->
         <receiver
             android:name=".widget.PrayerTimesWidgetProvider"

@@ -29,6 +29,9 @@ class ScreenUnlockService : Service() {
                 ContentRepository.advanceHadith(context)
                 WidgetUpdater.updateHadithGlass(context)
                 WidgetUpdater.updateHadithLock(context)
+                WidgetUpdater.updateHadithSquare(context)
+                WidgetUpdater.updateHadithTall(context)
+                WidgetUpdater.updateHadithPill(context)
             }
         }
     }

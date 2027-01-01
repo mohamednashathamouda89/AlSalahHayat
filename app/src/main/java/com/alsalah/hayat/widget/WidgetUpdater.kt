@@ -26,6 +26,9 @@ object WidgetUpdater {
         val mgr = AppWidgetManager.getInstance(context)
         updateHadithGlass(context, mgr)
         updateHadithLock(context, mgr)
+        updateHadithSquare(context, mgr)
+        updateHadithTall(context, mgr)
+        updateHadithPill(context, mgr)
         updatePrayerTimes(context, mgr)
         updateAdhkarTasbih(context, mgr)
     }
@@ -144,6 +147,100 @@ object WidgetUpdater {
                     R.id.widget_root,
                     broadcastIntent(context, HadithLockWidgetProvider::class.java, ACTION_NEXT_HADITH, 312)
                 )
+            }
+            mgr.updateAppWidget(id, views)
+        }
+    }
+
+    fun updateHadithSquare(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {
+        updateSizedHadithWidget(
+            context = context,
+            mgr = mgr,
+            providerClass = HadithSquareWidgetProvider::class.java,
+            target = com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS,
+            layoutRes = R.layout.widget_hadith_glass,
+            defaultWDp = 160,
+            defaultHDp = 160,
+            compact = false,
+            reqBase = 340
+        )
+    }
+
+    fun updateHadithTall(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {
+        updateSizedHadithWidget(
+            context = context,
+            mgr = mgr,
+            providerClass = HadithTallWidgetProvider::class.java,
+            target = com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS,
+            layoutRes = R.layout.widget_hadith_glass,
+            defaultWDp = 320,
+            defaultHDp = 260,
+            compact = false,
+            reqBase = 350
+        )
+    }
+
+    fun updateHadithPill(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {
+        updateSizedHadithWidget(
+            context = context,
+            mgr = mgr,
+            providerClass = HadithPillWidgetProvider::class.java,
+            target = com.alsalah.hayat.data.model.WidgetTarget.HADITH_LOCK,
+            layoutRes = R.layout.widget_hadith_lock,
+            defaultWDp = 180,
+            defaultHDp = 64,
+            compact = true,
+            reqBase = 360
+        )
+    }
+
+    private fun updateSizedHadithWidget(
+        context: Context,
+        mgr: AppWidgetManager,
+        providerClass: Class<*>,
+        target: com.alsalah.hayat.data.model.WidgetTarget,
+        layoutRes: Int,
+        defaultWDp: Int,
+        defaultHDp: Int,
+        compact: Boolean,
+        reqBase: Int
+    ) {
+        val ids = mgr.getAppWidgetIds(ComponentName(context, providerClass))
+        if (ids.isEmpty()) return
+
+        val prefs = AppPrefs(context)
+        val config = prefs.loadWidgetDesign(target)
+        val hadith = ContentRepository.getCurrentHadith(context)
+        val density = context.resources.displayMetrics.density
+
+        ids.forEach { id ->
+            val opts = mgr.getAppWidgetOptions(id)
+            val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, defaultWDp).coerceIn(100, 560)
+            val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, defaultHDp).coerceIn(48, 480)
+            val wPx = (wDp * density).toInt().coerceIn(360, 1120)
+            val hPx = (hDp * density).toInt().coerceIn(160, 960)
+
+            val bmp = HadithGlassRenderer.renderWidgetBitmap(
+                hadith = hadith,
+                config = config,
+                widthPx = wPx,
+                heightPx = hPx,
+                includePreviewBackdrop = false,
+                compactLockMode = compact || hDp < 95,
+                context = context
+            )
+            val views = RemoteViews(context.packageName, layoutRes).apply {
+                setImageViewBitmap(R.id.iv_glass_card, bmp)
+                when (config.tapAction) {
+                    com.alsalah.hayat.data.model.WidgetTapAction.NEXT ->
+                        setOnClickPendingIntent(
+                            R.id.widget_root,
+                            broadcastIntent(context, providerClass, ACTION_NEXT_HADITH, reqBase + 1)
+                        )
+                    com.alsalah.hayat.data.model.WidgetTapAction.OPEN_APP ->
+                        setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, reqBase + 2))
+                    com.alsalah.hayat.data.model.WidgetTapAction.NONE -> Unit
+                }
             }
             mgr.updateAppWidget(id, views)
         }
