@@ -83,7 +83,8 @@ object WidgetUpdater {
             widthPx = 920,
             heightPx = 560,
             includePreviewBackdrop = false,
-            compactLockMode = false
+            compactLockMode = false,
+            context = context
         )
 
         val views = RemoteViews(context.packageName, R.layout.widget_hadith_glass).apply {
@@ -115,7 +116,8 @@ object WidgetUpdater {
             widthPx = 860,
             heightPx = 220,
             includePreviewBackdrop = false,
-            compactLockMode = true
+            compactLockMode = true,
+            context = context
         )
         val views = RemoteViews(context.packageName, R.layout.widget_hadith_lock).apply {
             setImageViewBitmap(R.id.iv_glass_card, bmp)

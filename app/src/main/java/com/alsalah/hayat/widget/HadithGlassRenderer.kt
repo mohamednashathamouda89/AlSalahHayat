@@ -1,5 +1,6 @@
 package com.alsalah.hayat.widget
 
+import android.content.Context
 import android.graphics.*
 import android.text.Layout
 import android.text.StaticLayout
@@ -15,6 +16,24 @@ import kotlin.math.sin
  * preview and actual RemoteViews Home Screen / OneUI Lock Screen widgets.
  */
 object HadithGlassRenderer {
+    private val typefaceCache = mutableMapOf<String, Typeface>()
+
+    fun loadTypeface(context: Context?, choice: ArabicFontChoice): Typeface {
+        typefaceCache[choice.key]?.let { return it }
+        val file = choice.assetFile
+        if (context != null && file != null) {
+            try {
+                val tf = Typeface.createFromAsset(context.assets, "fonts/$file")
+                typefaceCache[choice.key] = tf
+                return tf
+            } catch (_: Exception) {
+                // Gracefully fall back to system typeface if font asset missing
+            }
+        }
+        val base = if (choice.fallbackSerif) Typeface.SERIF else Typeface.DEFAULT
+        val style = if (choice.fallbackBold) Typeface.BOLD else Typeface.NORMAL
+        return Typeface.create(base, style).also { typefaceCache[choice.key] = it }
+    }
 
     fun renderWidgetBitmap(
         hadith: Hadith,
@@ -22,7 +41,8 @@ object HadithGlassRenderer {
         widthPx: Int = 920,
         heightPx: Int = 620,
         includePreviewBackdrop: Boolean = false,
-        compactLockMode: Boolean = false
+        compactLockMode: Boolean = false,
+        context: Context? = null
     ): Bitmap {
         val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
@@ -106,7 +126,7 @@ object HadithGlassRenderer {
         }
 
         // 4. Arabic Hadith Text & optional Source
-        drawHadithText(canvas, cardRect, hadith, config, compactLockMode)
+        drawHadithText(canvas, cardRect, hadith, config, compactLockMode, context)
 
         canvas.restore()
 
@@ -249,7 +269,8 @@ object HadithGlassRenderer {
         cardRect: RectF,
         hadith: Hadith,
         config: WidgetDesignConfig,
-        compactLockMode: Boolean
+        compactLockMode: Boolean,
+        context: Context?
     ) {
         val textPadH = cardRect.width() * 0.08f
         val availWidth = (cardRect.width() - textPadH * 2).toInt().coerceAtLeast(100)
@@ -257,23 +278,27 @@ object HadithGlassRenderer {
             Color.luminance(config.bgColor) > 0.65f && config.blurOpacity > 40
 
         val mainColor = if (isLightSolid) Color.parseColor("#0F1B1D") else Color.WHITE
-        val srcColor = if (isLightSolid) Color.parseColor("#35504E") else Color.argb(205, 226, 236, 255)
+        val srcColor = if (isLightSolid) Color.parseColor("#35504E") else Color.argb(210, 226, 236, 255)
 
-        val tf = when (config.fontChoice) {
-            ArabicFontChoice.SERIF -> Typeface.create(Typeface.SERIF, Typeface.NORMAL)
-            ArabicFontChoice.BOLD -> Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            ArabicFontChoice.DEFAULT -> Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        }
+        val tf = loadTypeface(context, config.fontChoice)
+        val scaleFactor = config.fontSizePercent.coerceIn(60, 160) / 100f
 
-        val baseSize = if (compactLockMode) {
-            cardRect.height() * 0.22f
+        val baseSize = (if (compactLockMode) {
+            cardRect.height() * 0.21f
         } else {
             when {
                 hadith.text.length > 140 -> cardRect.width() * 0.044f
                 hadith.text.length > 90 -> cardRect.width() * 0.050f
                 else -> cardRect.width() * 0.056f
             }
-        }.coerceIn(18f, 64f)
+        } * scaleFactor).coerceIn(16f, 88f)
+
+        val rawText = hadith.text.trim()
+        val displayBody = if (config.showProphetPrefix && !rawText.contains("رسول الله") && !rawText.contains("رَسُولُ اللَّهِ")) {
+            "قَالَ رَسُولُ اللَّهِ ﷺ\n$rawText"
+        } else {
+            rawText
+        }
 
         val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = mainColor
@@ -283,17 +308,17 @@ object HadithGlassRenderer {
         }
 
         val mainLayout = StaticLayout.Builder
-            .obtain(hadith.text, 0, hadith.text.length, textPaint, availWidth)
+            .obtain(displayBody, 0, displayBody.length, textPaint, availWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setLineSpacing(6f, 1.28f)
-            .setMaxLines(if (compactLockMode) 2 else 5)
+            .setMaxLines(if (compactLockMode) 3 else 7)
             .build()
 
         val sourceText = if (config.showSource) "– ${hadith.source} –" else ""
         val srcPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = srcColor
-            textSize = (baseSize * 0.62f).coerceIn(14f, 34f)
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+            textSize = (baseSize * 0.58f).coerceIn(13f, 38f)
+            typeface = tf
         }
         val srcLayout = if (sourceText.isNotEmpty()) {
             StaticLayout.Builder
@@ -303,9 +328,9 @@ object HadithGlassRenderer {
                 .build()
         } else null
 
-        val gap = if (srcLayout != null) baseSize * 0.45f else 0f
+        val gap = if (srcLayout != null) baseSize * 0.42f else 0f
         val totalHeight = mainLayout.height + gap + (srcLayout?.height ?: 0)
-        val verticalCenterOffset = if (compactLockMode) 0f else -cardRect.height() * 0.04f
+        val verticalCenterOffset = if (compactLockMode) 0f else -cardRect.height() * 0.03f
         val startY = cardRect.centerY() - totalHeight / 2f + verticalCenterOffset
 
         canvas.save()

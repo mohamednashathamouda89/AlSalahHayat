@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,7 +86,8 @@ fun WidgetEditorScreen(
             config = config,
             widthPx = 920,
             heightPx = 820,
-            includePreviewBackdrop = true
+            includePreviewBackdrop = true,
+            context = context
         ).asImageBitmap()
     }
 
@@ -93,6 +95,8 @@ fun WidgetEditorScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(EditorBg)
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         // Top App Bar (matches screenshots: <  اقتباسات أحاديث   ⋮  ✓)
         Row(
@@ -206,8 +210,19 @@ fun WidgetEditorScreen(
                 item { SectionHeader("المحتوى") }
                 item {
                     SettingsGroupCard {
-                        DropdownValueRow("الخط", "مرحبا") {
+                        DropdownValueRow("الخط", config.fontChoice.labelAr) {
                             showFontDialog = true
+                        }
+                        GroupDivider()
+                        StepperRow(
+                            label = "حجم الخط (%)",
+                            value = config.fontSizePercent,
+                            onDec = { applyAndSave(config.copy(fontSizePercent = (config.fontSizePercent - 5).coerceAtLeast(60))) },
+                            onInc = { applyAndSave(config.copy(fontSizePercent = (config.fontSizePercent + 5).coerceAtMost(160))) }
+                        )
+                        GroupDivider()
+                        SwitchRow("إظهار «قَالَ رَسُولُ اللَّهِ ﷺ»", config.showProphetPrefix) {
+                            applyAndSave(config.copy(showProphetPrefix = it))
                         }
                         GroupDivider()
                         SwitchRow("إظهار المصدر", config.showSource) {
@@ -421,15 +436,84 @@ fun WidgetEditorScreen(
     }
 
     if (showFontDialog) {
-        FrostedOptionDialog(
-            title = "اختر الخط العربي",
-            options = ArabicFontChoice.entries.map { it.labelAr to (config.fontChoice == it) },
-            onSelect = { idx ->
-                applyAndSave(config.copy(fontChoice = ArabicFontChoice.entries[idx]))
-                showFontDialog = false
-            },
-            onDismiss = { showFontDialog = false }
-        )
+        Dialog(onDismissRequest = { showFontDialog = false }) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, Color(0x38FFFFFF))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color(0xF515224A), Color(0xF7121318))
+                            )
+                        )
+                ) {
+                    Text(
+                        text = "اختر الخط العربي (${ArabicFontChoice.entries.size} خط)",
+                        color = EditorTextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                    )
+                    HorizontalDivider(color = Color(0x1FFFFFFF))
+                    LazyColumn {
+                        items(ArabicFontChoice.entries.size) { idx ->
+                            val choice = ArabicFontChoice.entries[idx]
+                            val selected = config.fontChoice == choice
+                            val sampleFamily = remember(choice.key) {
+                                FontFamily(HadithGlassRenderer.loadTypeface(context, choice))
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        applyAndSave(config.copy(fontChoice = choice))
+                                        showFontDialog = false
+                                    }
+                                    .padding(horizontal = 20.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = choice.labelAr,
+                                        color = if (selected) OneUiBlue else Color.White,
+                                        fontSize = 15.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "قَالَ رَسُولُ اللَّهِ ﷺ",
+                                        fontFamily = sampleFamily,
+                                        color = Color(0xFFDCE6FF),
+                                        fontSize = 18.sp
+                                    )
+                                }
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = OneUiBlue,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            if (idx < ArabicFontChoice.entries.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 18.dp),
+                                    thickness = 0.6.dp,
+                                    color = Color(0x1AFFFFFF)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     if (showIntervalDialog) {

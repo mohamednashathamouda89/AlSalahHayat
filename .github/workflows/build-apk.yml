@@ -27,6 +27,29 @@ jobs:
         with:
           gradle-version: '8.8'
 
+      - name: Download open-source Arabic fonts
+        run: |
+          mkdir -p app/src/main/assets/fonts
+          dl() {
+            local name="$1" url="$2"
+            echo "Fetching $name..."
+            curl -fsSL --retry 2 --max-time 20 "$url" -o "app/src/main/assets/fonts/$name" || rm -f "app/src/main/assets/fonts/$name"
+          }
+          BASE="https://github.com/google/fonts/raw/main/ofl"
+          dl "amiri_regular.ttf" "$BASE/amiri/Amiri-Regular.ttf"
+          dl "amiri_bold.ttf" "$BASE/amiri/Amiri-Bold.ttf"
+          dl "noto_naskh.ttf" "$BASE/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf"
+          dl "scheherazade_new.ttf" "$BASE/scheherazadenew/ScheherazadeNew-Regular.ttf"
+          dl "aref_ruqaa.ttf" "$BASE/arefruqaa/ArefRuqaa-Regular.ttf"
+          dl "reem_kufi.ttf" "$BASE/reemkufi/ReemKufi%5Bwght%5D.ttf"
+          dl "lateef.ttf" "$BASE/lateef/Lateef-Regular.ttf"
+          dl "cairo.ttf" "$BASE/cairo/Cairo%5Bslnt%2Cwght%5D.ttf"
+          dl "tajawal.ttf" "$BASE/tajawal/Tajawal-Regular.ttf"
+          dl "readex_pro.ttf" "$BASE/readexpro/ReadexPro%5BHEXP%2Cwght%5D.ttf"
+          dl "ibm_plex_arabic.ttf" "$BASE/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf"
+          dl "almarai.ttf" "$BASE/almarai/Almarai-Regular.ttf"
+          ls -lh app/src/main/assets/fonts/
+
       - name: Ensure Android SDK 35
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
@@ -60,7 +83,13 @@ jobs:
           body: |
             نسخة APK مباشرة لتطبيق **الصلاة حياة** (بدون إعلانات • أوفلاين • مخصص لـ Samsung S24 Ultra OneUI).
 
-            اضغط على ملف **`AlSalahHayat.apk`** بالأسفل لتحميله وتثبيته مباشرة على الموبايل بدون فك ضغط.
+            الجديد في هذه النسخة:
+            - إضافة تحكم كامل في **حجم الخط (%)**
+            - إضافة **12+ خط عربي فاخر** (الأميري، النسخ، شهرزاد، عارف رقعة، ريم كوفي، لطيف، القاهرة، تجوال، ريدكس برو، IBM Plex، المرعي) مع معاينة حية لكل خط
+            - إضافة خيار **«قَالَ رَسُولُ اللَّهِ ﷺ»** بالزخرفة قبل الحديث
+            - إصلاح تداخل علامة الصح (`✓`) والشريط العلوي مع شريط الإشعارات
+
+            اضغط على **`AlSalahHayat.apk`** بالأسفل لتحميله وتثبيته مباشرة على الموبايل بدون فك ضغط.
           files: AlSalahHayat.apk
           make_latest: true
         env:

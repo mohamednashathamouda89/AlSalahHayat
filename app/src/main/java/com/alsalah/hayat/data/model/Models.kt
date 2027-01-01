@@ -107,14 +107,32 @@ enum class WidgetTapAction(val key: String, val labelAr: String) {
     }
 }
 
-enum class ArabicFontChoice(val key: String, val labelAr: String) {
-    SERIF("serif", "نسخ أصيل"),
-    DEFAULT("default", "حديث واضح"),
-    BOLD("bold", "عريض بارز");
+enum class ArabicFontChoice(
+    val key: String,
+    val labelAr: String,
+    val assetFile: String? = null,
+    val fallbackSerif: Boolean = false,
+    val fallbackBold: Boolean = false
+) {
+    AMIRI("amiri", "الأميري (نسخ فاخر)", "amiri_regular.ttf", fallbackSerif = true),
+    AMIRI_BOLD("amiri_bold", "الأميري العريض", "amiri_bold.ttf", fallbackSerif = true, fallbackBold = true),
+    NOTO_NASKH("noto_naskh", "نسخ عربي أصيل", "noto_naskh.ttf", fallbackSerif = true),
+    SCHEHERAZADE("scheherazade", "شهرزاد (عثماني)", "scheherazade_new.ttf", fallbackSerif = true),
+    AREF_RUQAA("aref_ruqaa", "عارف رقعة (مزخرف)", "aref_ruqaa.ttf", fallbackSerif = true),
+    REEM_KUFI("reem_kufi", "ريم كوفي", "reem_kufi.ttf", fallbackBold = true),
+    LATEEF("lateef", "لطيف (هادئ)", "lateef.ttf", fallbackSerif = true),
+    CAIRO("cairo", "القاهرة (عصري)", "cairo.ttf"),
+    TAJAWAL("tajawal", "تجوال (ناعم)", "tajawal.ttf"),
+    READEX_PRO("readex_pro", "ريدكس برو", "readex_pro.ttf"),
+    IBM_PLEX("ibm_plex", "آي بي إم بلكس", "ibm_plex_arabic.ttf"),
+    ALMARAI("almarai", "المرعي (واضح)", "almarai.ttf"),
+    SYSTEM_DEFAULT("default", "الخط الافتراضي", null),
+    SYSTEM_SERIF("serif", "خط النظام الكلاسيكي", null, fallbackSerif = true),
+    SYSTEM_BOLD("bold", "خط النظام العريض", null, fallbackBold = true);
 
     companion object {
         fun fromKey(key: String): ArabicFontChoice =
-            entries.firstOrNull { it.key == key } ?: DEFAULT
+            entries.firstOrNull { it.key == key } ?: AMIRI
     }
 }
 
@@ -134,7 +152,9 @@ data class WidgetDesignConfig(
     val highlightColor: Int = 0xFFFFFFFF.toInt(),
     val highlightStrength: Int = 90,
     val highlightThickness: Int = 70,
-    val fontChoice: ArabicFontChoice = ArabicFontChoice.DEFAULT,
+    val fontChoice: ArabicFontChoice = ArabicFontChoice.AMIRI,
+    val fontSizePercent: Int = 100,
+    val showProphetPrefix: Boolean = true,
     val showSource: Boolean = true,
     val advancedEnabled: Boolean = true,
     val paddingPercent: Int = 5,
