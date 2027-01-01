@@ -274,8 +274,8 @@ fun WidgetEditorScreen(
                         StepperRow(
                             label = "حجم الخط (%)",
                             value = config.fontSizePercent,
-                            onDec = { applyAndSave(config.copy(fontSizePercent = (config.fontSizePercent - 10).coerceAtLeast(60))) },
-                            onInc = { applyAndSave(config.copy(fontSizePercent = (config.fontSizePercent + 10).coerceAtMost(220))) }
+                            onDec = { applyAndSave(config.copy(fontSizePercent = (config.fontSizePercent - 5).coerceAtLeast(30))) },
+                            onInc = { applyAndSave(config.copy(fontSizePercent = (config.fontSizePercent + 5).coerceAtMost(200))) }
                         )
                         GroupDivider()
                         DropdownValueRow("المحاذاة الأفقية", config.textHAlign.labelAr) {

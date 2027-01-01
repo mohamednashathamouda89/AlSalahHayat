@@ -285,7 +285,7 @@ object HadithGlassRenderer {
         val srcColor = if (isLightSolid) Color.parseColor("#35504E") else Color.argb(220, 232, 240, 255)
 
         val tf = loadTypeface(context, config.fontChoice)
-        val scaleFactor = config.fontSizePercent.coerceIn(60, 220) / 100f
+        val scaleFactor = config.fontSizePercent.coerceIn(30, 200) / 100f
 
         // Tall calligraphic fonts (Lateef/Amiri/Scheherazade) have large built-in ascent/descent
         val isTallScript = config.fontChoice in setOf(
@@ -311,32 +311,35 @@ object HadithGlassRenderer {
             TextHAlign.END -> Layout.Alignment.ALIGN_NORMAL     // Left in LTR canvas -> Arabic end
         }
 
-        var fontSize = (if (compactLockMode) {
-            min(cardRect.height() * 0.28f, cardRect.width() * 0.068f)
+        // Predictable, linear baseline:
+        // 30% = very compact, 100% = balanced default, 200% = large
+        val baseSize = if (compactLockMode) {
+            min(cardRect.height() * 0.16f, cardRect.width() * 0.044f)
         } else {
             when {
-                rawText.length > 140 -> cardRect.width() * 0.056f
-                rawText.length > 90 -> cardRect.width() * 0.064f
-                else -> cardRect.width() * 0.072f
+                rawText.length > 140 -> min(cardRect.height() * 0.105f, cardRect.width() * 0.040f)
+                rawText.length > 90 -> min(cardRect.height() * 0.115f, cardRect.width() * 0.044f)
+                else -> min(cardRect.height() * 0.125f, cardRect.width() * 0.048f)
             }
-        } * (if (isTallScript) 1.22f else 1.0f) * scaleFactor).coerceIn(18f, 150f)
+        }
+        var fontSize = (baseSize * scaleFactor).coerceIn(10f, 140f)
 
         val sourceText = if (config.showSource) "– ${hadith.source} –" else ""
 
         val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = mainColor
             typeface = tf
-            setShadowLayer(7f, 0f, 2f, Color.argb(145, 0, 0, 0))
+            setShadowLayer(6f, 0f, 1.8f, Color.argb(135, 0, 0, 0))
         }
         val srcPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = srcColor
             typeface = tf
-            setShadowLayer(4f, 0f, 1.5f, Color.argb(115, 0, 0, 0))
+            setShadowLayer(4f, 0f, 1.2f, Color.argb(110, 0, 0, 0))
         }
 
-        val lineSpacingMult = if (isTallScript) 0.90f else 1.06f
+        val lineSpacingMult = if (isTallScript) 0.92f else 1.08f
 
-        // Auto-fit loop: tighten padding so tall Arabic fonts never shrink unnecessarily
+        // Auto-fit loop: ONLY shrinks if the user's chosen size overflows the widget bounds
         var mainLayout: StaticLayout
         var srcLayout: StaticLayout?
         var gap: Float
@@ -344,7 +347,7 @@ object HadithGlassRenderer {
 
         while (true) {
             textPaint.textSize = fontSize
-            srcPaint.textSize = (fontSize * 0.54f).coerceAtLeast(14f)
+            srcPaint.textSize = (fontSize * 0.56f).coerceAtLeast(9f)
             mainLayout = StaticLayout.Builder
                 .obtain(displayBody, 0, displayBody.length, textPaint, availWidth)
                 .setAlignment(align)
@@ -360,13 +363,13 @@ object HadithGlassRenderer {
                     .build()
             } else null
 
-            gap = if (srcLayout != null) fontSize * (if (isTallScript) 0.14f else 0.28f) else 0f
+            gap = if (srcLayout != null) fontSize * (if (isTallScript) 0.16f else 0.28f) else 0f
             totalHeight = mainLayout.height + gap + (srcLayout?.height ?: 0)
 
-            if (totalHeight <= availHeight * 1.04f || fontSize <= 18f) {
+            if (totalHeight <= availHeight || fontSize <= 10f) {
                 break
             }
-            fontSize -= if (fontSize > 42f) 3f else 2f
+            fontSize -= if (fontSize > 36f) 2.5f else 1.5f
         }
 
         // Vertical alignment clamped strictly inside safe bounds
