@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_midnight">#071618</color>
+    <color name="bg_deep_teal">#0C2528</color>
+    <color name="accent_emerald">#17B887</color>
+    <color name="accent_gold">#D4AF37</color>
+    <color name="text_primary">#F4F7F6</color>
+    <color name="text_secondary">#B5C7C4</color>
+    <color name="text_dark">#0D1D1F</color>
+    <color name="glass_dark">#B80B1E21</color>
+    <color name="glass_emerald">#B80A2E26</color>
+    <color name="glass_light">#CCFFFFFF</color>
+</resources>

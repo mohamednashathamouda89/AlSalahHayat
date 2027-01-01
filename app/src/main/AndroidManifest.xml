@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <application
+        android:name=".AlSalahApp"
+        android:allowBackup="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:label="@string/app_name"
+        android:roundIcon="@drawable/ic_launcher_foreground"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AlSalahHayat">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.AlSalahHayat">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Hadith Glass Card Widget (Home Screen & OneUI LockStar) -->
+        <receiver
+            android:name=".widget.HadithGlassWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_hadith_glass_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.alsalah.hayat.ACTION_NEXT_HADITH" />
+                <action android:name="com.alsalah.hayat.ACTION_TOGGLE_FAV_HADITH" />
+                <action android:name="com.alsalah.hayat.ACTION_REFRESH_ALL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hadith_glass_widget_info" />
+        </receiver>
+
+        <!-- Hadith Compact Lock Screen Widget (Samsung OneUI Native Lock Screen) -->
+        <receiver
+            android:name=".widget.HadithLockWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_hadith_lock_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.alsalah.hayat.ACTION_NEXT_HADITH" />
+                <action android:name="com.alsalah.hayat.ACTION_REFRESH_ALL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hadith_lock_widget_info" />
+        </receiver>
+
+        <!-- Prayer Times Glass Widget -->
+        <receiver
+            android:name=".widget.PrayerTimesWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_prayer_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.alsalah.hayat.ACTION_REFRESH_ALL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/prayer_times_widget_info" />
+        </receiver>
+
+        <!-- Adhkar & Tasbih Widget -->
+        <receiver
+            android:name=".widget.AdhkarTasbihWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_adhkar_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.alsalah.hayat.ACTION_TASBIH_TAP" />
+                <action android:name="com.alsalah.hayat.ACTION_TASBIH_RESET" />
+                <action android:name="com.alsalah.hayat.ACTION_NEXT_DHIKR" />
+                <action android:name="com.alsalah.hayat.ACTION_REFRESH_ALL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/adhkar_tasbih_widget_info" />
+        </receiver>
+
+        <!-- Exact Prayer Alarm & Boot Receiver -->
+        <receiver
+            android:name=".alarm.PrayerAlarmReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.alsalah.hayat.ACTION_PRAYER_ALARM" />
+                <action android:name="com.alsalah.hayat.ACTION_ADHKAR_REMINDER" />
+                <action android:name="com.alsalah.hayat.ACTION_HADITH_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Optional Ultra-Low-Battery Screen-Off Hadith Rotation Service -->
+        <service
+            android:name=".widget.ScreenUnlockService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Listens passively to ACTION_SCREEN_OFF to swap the lock screen Hadith before the next unlock with zero polling timers." />
+        </service>
+
+    </application>
+</manifest>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الصلاة حياة</string>
+    <string name="widget_hadith_glass_label">حديث زجاجي (الرئيسية وLockStar)</string>
+    <string name="widget_hadith_lock_label">حديث شاشة القفل (OneUI)</string>
+    <string name="widget_prayer_label">مواقيت الصلاة الزجاجية</string>
+    <string name="widget_adhkar_label">الأذكار والسبحة السريعة</string>
+    <string name="widget_hadith_glass_desc">حديث نبوي يتجدد مع كل قفل شاشة بتصميم زجاجي أنيق</string>
+    <string name="widget_hadith_lock_desc">ويدجت مدمج لشاشة القفل في سامسونج OneUI</string>
+    <string name="widget_prayer_desc">الصلاة القادمة والعداد التنازلي وجميع المواقيت بدون إعلانات</string>
+    <string name="widget_adhkar_desc">ذكر متجدد مع عداد تسبيح فوري على الشاشة الرئيسية</string>
+</resources>

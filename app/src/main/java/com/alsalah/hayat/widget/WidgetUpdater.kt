@@ -1,0 +1,204 @@
+package com.alsalah.hayat.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.widget.RemoteViews
+import com.alsalah.hayat.MainActivity
+import com.alsalah.hayat.R
+import com.alsalah.hayat.data.model.GlassStyle
+import com.alsalah.hayat.data.prayer.PrayerTimesCalculator
+import com.alsalah.hayat.data.prefs.AppPrefs
+import com.alsalah.hayat.data.repo.ContentRepository
+
+object WidgetUpdater {
+    const val ACTION_NEXT_HADITH = "com.alsalah.hayat.ACTION_NEXT_HADITH"
+    const val ACTION_TOGGLE_FAV_HADITH = "com.alsalah.hayat.ACTION_TOGGLE_FAV_HADITH"
+    const val ACTION_TASBIH_TAP = "com.alsalah.hayat.ACTION_TASBIH_TAP"
+    const val ACTION_TASBIH_RESET = "com.alsalah.hayat.ACTION_TASBIH_RESET"
+    const val ACTION_NEXT_DHIKR = "com.alsalah.hayat.ACTION_NEXT_DHIKR"
+    const val ACTION_REFRESH_ALL = "com.alsalah.hayat.ACTION_REFRESH_ALL"
+
+    fun updateAll(context: Context) {
+        val mgr = AppWidgetManager.getInstance(context)
+        updateHadithGlass(context, mgr)
+        updateHadithLock(context, mgr)
+        updatePrayerTimes(context, mgr)
+        updateAdhkarTasbih(context, mgr)
+    }
+
+    private fun backgroundRes(style: GlassStyle): Int = when (style) {
+        GlassStyle.DARK -> R.drawable.bg_widget_glass_dark
+        GlassStyle.EMERALD -> R.drawable.bg_widget_glass_emerald
+        GlassStyle.LIGHT -> R.drawable.bg_widget_glass_light
+        GlassStyle.TRANSPARENT -> R.drawable.bg_widget_glass_transparent
+    }
+
+    private fun primaryTextColor(style: GlassStyle): Int =
+        if (style == GlassStyle.LIGHT) Color.parseColor("#0D1D1F") else Color.parseColor("#F4F7F6")
+
+    private fun secondaryTextColor(style: GlassStyle): Int =
+        if (style == GlassStyle.LIGHT) Color.parseColor("#3B5250") else Color.parseColor("#B5C7C4")
+
+    private fun openAppIntent(context: Context, reqCode: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun broadcastIntent(
+        context: Context,
+        cls: Class<*>,
+        action: String,
+        reqCode: Int
+    ): PendingIntent {
+        val intent = Intent(context, cls).apply { this.action = action }
+        return PendingIntent.getBroadcast(
+            context,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    fun updateHadithGlass(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {
+        val ids = mgr.getAppWidgetIds(ComponentName(context, HadithGlassWidgetProvider::class.java))
+        if (ids.isEmpty()) return
+
+        val prefs = AppPrefs(context)
+        val style = prefs.glassStyle
+        val hadith = ContentRepository.getCurrentHadith(context)
+        val isFav = prefs.favoriteHadithIds.contains(hadith.id)
+
+        val views = RemoteViews(context.packageName, R.layout.widget_hadith_glass).apply {
+            setInt(R.id.widget_root, "setBackgroundResource", backgroundRes(style))
+            setTextViewText(R.id.tv_category_badge, hadith.category)
+            setTextViewText(R.id.tv_hadith_text, hadith.text)
+            setTextColor(R.id.tv_hadith_text, primaryTextColor(style))
+            val sourceLine = if (hadith.narrator.isNotBlank()) "${hadith.source} • ${hadith.narrator}" else hadith.source
+            setTextViewText(R.id.tv_hadith_source, sourceLine)
+            setTextColor(R.id.tv_hadith_source, secondaryTextColor(style))
+            setImageViewResource(
+                R.id.btn_fav,
+                if (isFav) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
+            )
+            setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 301))
+            setOnClickPendingIntent(
+                R.id.btn_next,
+                broadcastIntent(context, HadithGlassWidgetProvider::class.java, ACTION_NEXT_HADITH, 302)
+            )
+            setOnClickPendingIntent(
+                R.id.btn_fav,
+                broadcastIntent(context, HadithGlassWidgetProvider::class.java, ACTION_TOGGLE_FAV_HADITH, 303)
+            )
+        }
+        ids.forEach { mgr.updateAppWidget(it, views) }
+    }
+
+    fun updateHadithLock(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {
+        val ids = mgr.getAppWidgetIds(ComponentName(context, HadithLockWidgetProvider::class.java))
+        if (ids.isEmpty()) return
+
+        val hadith = ContentRepository.getCurrentHadith(context)
+        val views = RemoteViews(context.packageName, R.layout.widget_hadith_lock).apply {
+            setTextViewText(R.id.tv_lock_hadith, hadith.text)
+            setTextViewText(R.id.tv_lock_source, hadith.source)
+            setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 311))
+            setOnClickPendingIntent(
+                R.id.btn_next,
+                broadcastIntent(context, HadithLockWidgetProvider::class.java, ACTION_NEXT_HADITH, 312)
+            )
+        }
+        ids.forEach { mgr.updateAppWidget(it, views) }
+    }
+
+    fun updatePrayerTimes(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {
+        val ids = mgr.getAppWidgetIds(ComponentName(context, PrayerTimesWidgetProvider::class.java))
+        if (ids.isEmpty()) return
+
+        val prefs = AppPrefs(context)
+        val style = prefs.glassStyle
+        val schedule = PrayerTimesCalculator.calculateDay(
+            lat = prefs.cityLat,
+            lon = prefs.cityLon,
+            tzId = prefs.cityTz,
+            method = prefs.calcMethod,
+            cityName = prefs.cityName,
+            offsets = prefs.getAllOffsets()
+        )
+        val byId = schedule.entries.associateBy { it.id }
+        val pColor = primaryTextColor(style)
+        val sColor = secondaryTextColor(style)
+        val accentColor = Color.parseColor("#17D39A")
+
+        fun shortTime(id: String): String =
+            byId[id]?.timeFormatted?.replace(" ص", "")?.replace(" م", "") ?: "--:--"
+
+        val views = RemoteViews(context.packageName, R.layout.widget_prayer_times).apply {
+            setInt(R.id.widget_root, "setBackgroundResource", backgroundRes(style))
+            val topLine = if (schedule.hijriDate.isNotBlank()) "${schedule.cityName} • ${schedule.hijriDate}" else schedule.cityName
+            setTextViewText(R.id.tv_city_hijri, topLine)
+            setTextViewText(R.id.tv_next_prayer_name, "الصلاة القادمة: ${schedule.nextPrayer.nameAr}")
+            setTextColor(R.id.tv_next_prayer_name, pColor)
+            setTextViewText(R.id.tv_next_prayer_time, schedule.nextPrayer.timeFormatted)
+
+            val map = listOf(
+                Triple("fajr", R.id.tv_lbl_fajr, R.id.tv_time_fajr),
+                Triple("dhuhr", R.id.tv_lbl_dhuhr, R.id.tv_time_dhuhr),
+                Triple("asr", R.id.tv_lbl_asr, R.id.tv_time_asr),
+                Triple("maghrib", R.id.tv_lbl_maghrib, R.id.tv_time_maghrib),
+                Triple("isha", R.id.tv_lbl_isha, R.id.tv_time_isha)
+            )
+            map.forEach { (id, lblRes, timeRes) ->
+                val isNext = schedule.nextPrayer.id == id
+                setTextViewText(timeRes, shortTime(id))
+                setTextColor(lblRes, if (isNext) accentColor else sColor)
+                setTextColor(timeRes, if (isNext) accentColor else pColor)
+            }
+            setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 321))
+        }
+        ids.forEach { mgr.updateAppWidget(it, views) }
+    }
+
+    fun updateAdhkarTasbih(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {
+        val ids = mgr.getAppWidgetIds(ComponentName(context, AdhkarTasbihWidgetProvider::class.java))
+        if (ids.isEmpty()) return
+
+        val prefs = AppPrefs(context)
+        val dhikr = ContentRepository.getCurrentWidgetDhikr(context)
+        val count = prefs.tasbihCount
+
+        val views = RemoteViews(context.packageName, R.layout.widget_adhkar_tasbih).apply {
+            setInt(R.id.widget_root, "setBackgroundResource", backgroundRes(prefs.glassStyle))
+            setTextViewText(R.id.tv_dhikr_text, dhikr)
+            setTextColor(R.id.tv_dhikr_text, primaryTextColor(prefs.glassStyle))
+            setTextViewText(R.id.tv_tasbih_count, count.toString())
+            setOnClickPendingIntent(
+                R.id.widget_root,
+                broadcastIntent(context, AdhkarTasbihWidgetProvider::class.java, ACTION_TASBIH_TAP, 331)
+            )
+            setOnClickPendingIntent(
+                R.id.tv_tasbih_count,
+                broadcastIntent(context, AdhkarTasbihWidgetProvider::class.java, ACTION_TASBIH_TAP, 332)
+            )
+            setOnClickPendingIntent(
+                R.id.btn_reset_tasbih,
+                broadcastIntent(context, AdhkarTasbihWidgetProvider::class.java, ACTION_TASBIH_RESET, 333)
+            )
+            setOnClickPendingIntent(
+                R.id.btn_next_dhikr,
+                broadcastIntent(context, AdhkarTasbihWidgetProvider::class.java, ACTION_NEXT_DHIKR, 334)
+            )
+        }
+        ids.forEach { mgr.updateAppWidget(it, views) }
+    }
+}

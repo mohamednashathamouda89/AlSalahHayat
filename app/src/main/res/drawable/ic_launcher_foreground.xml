@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#071B1E"
+        android:pathData="M24,0 L84,0 A24,24 0 0 1 108,24 L108,84 A24,24 0 0 1 84,108 L24,108 A24,24 0 0 1 0,84 L0,24 A24,24 0 0 1 24,0 Z" />
+    <!-- Subtle inner border -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#33D4AF37"
+        android:strokeWidth="1.5"
+        android:pathData="M26,8 L82,8 A18,18 0 0 1 100,26 L100,82 A18,18 0 0 1 82,100 L26,100 A18,18 0 0 1 8,82 L8,26 A18,18 0 0 1 26,8 Z" />
+    <!-- Mosque arch dome silhouette -->
+    <path
+        android:fillColor="#17B887"
+        android:fillAlpha="0.22"
+        android:pathData="M54,20 C40,34 30,44 30,62 L30,84 L78,84 L78,62 C78,44 68,34 54,20 Z" />
+    <!-- Gold crescent -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M58,34 A17,17 0 1 0 70,63 A13.5,13.5 0 1 1 58,34 Z" />
+    <!-- Gold star -->
+    <path
+        android:fillColor="#F0D06B"
+        android:pathData="M65,41 L66.8,45.2 L71.4,45.6 L67.9,48.6 L69,53 L65,50.5 L61,53 L62.1,48.6 L58.6,45.6 L63.2,45.2 Z" />
+</vector>
