@@ -27,6 +27,16 @@ jobs:
         with:
           gradle-version: '8.8'
 
+      - name: Decode persistent signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/alsalah-release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/alsalah-release.jks" >> "$GITHUB_ENV"
+            echo "Persistent keystore decoded."
+          fi
+
       - name: Download open-source Arabic fonts
         run: |
           mkdir -p app/src/main/assets/fonts
@@ -62,9 +72,13 @@ jobs:
           fi
           ls -la "$SDK_ROOT/platforms" || true
 
-      - name: Build Debug APK
+      - name: Build Signed APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle assembleDebug --no-daemon
+          gradle assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
           cp app/build/outputs/apk/debug/app-debug.apk AlSalahHayat.apk
           ls -lh AlSalahHayat.apk
 
@@ -81,13 +95,9 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: الصلاة حياة v1.0.${{ github.run_number }}
           body: |
-            نسخة APK مباشرة لتطبيق **الصلاة حياة** (بدون إعلانات • أوفلاين • مخصص لـ Samsung S24 Ultra OneUI).
+            نسخة APK موقّعة بمفتاح ثابت لتطبيق **الصلاة حياة** (تحديث مباشر بدون إلغاء تثبيت في كل النسخ القادمة ✅).
 
-            الجديد في هذه النسخة:
-            - إضافة تحكم كامل في **حجم الخط (%)**
-            - إضافة **12+ خط عربي فاخر** (الأميري، النسخ، شهرزاد، عارف رقعة، ريم كوفي، لطيف، القاهرة، تجوال، ريدكس برو، IBM Plex، المرعي) مع معاينة حية لكل خط
-            - إضافة خيار **«قَالَ رَسُولُ اللَّهِ ﷺ»** بالزخرفة قبل الحديث
-            - إصلاح تداخل علامة الصح (`✓`) والشريط العلوي مع شريط الإشعارات
+            ملاحظة لمرة واحدة فقط: لو عندك نسخة قديمة (أقدم من v1.0.6) احذفها مرة واحدة وثبّت هذه النسخة، وبعدها كل تحديث هيثبّت فوقها مباشرة.
 
             اضغط على **`AlSalahHayat.apk`** بالأسفل لتحميله وتثبيته مباشرة على الموبايل بدون فك ضغط.
           files: AlSalahHayat.apk
