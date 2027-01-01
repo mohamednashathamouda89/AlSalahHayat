@@ -299,7 +299,7 @@ object HadithGlassRenderer {
 
         val rawText = hadith.text.trim()
         val displayBody = if (config.showProphetPrefix && !rawText.contains("رسول الله") && !rawText.contains("رَسُولُ اللَّهِ")) {
-            "قَالَ رَسُولُ اللَّهِ ﷺ\n$rawText"
+            "قَالَ رَسُولُ اللَّهِ ﷺ $rawText"
         } else {
             rawText
         }
@@ -342,13 +342,8 @@ object HadithGlassRenderer {
 
         // Auto-fit loop: ONLY shrinks if the user's chosen size overflows the widget bounds
         var mainLayout: StaticLayout
-        var srcLayout: StaticLayout?
-        var gap: Float
-        var totalHeight: Float
-
         while (true) {
             textPaint.textSize = fontSize
-            srcPaint.textSize = (fontSize * 0.56f).coerceAtLeast(9f)
             mainLayout = StaticLayout.Builder
                 .obtain(displayBody, 0, displayBody.length, textPaint, availWidth)
                 .setTextDirection(android.text.TextDirectionHeuristics.RTL)
@@ -357,19 +352,7 @@ object HadithGlassRenderer {
                 .setIncludePad(false)
                 .build()
 
-            srcLayout = if (sourceText.isNotEmpty()) {
-                StaticLayout.Builder
-                    .obtain(sourceText, 0, sourceText.length, srcPaint, availWidth)
-                    .setTextDirection(android.text.TextDirectionHeuristics.RTL)
-                    .setAlignment(Layout.Alignment.ALIGN_OPPOSITE) // Physical LEFT edge in RTL
-                    .setIncludePad(false)
-                    .build()
-            } else null
-
-            gap = if (srcLayout != null) fontSize * (if (isTallScript) 0.16f else 0.28f) else 0f
-            totalHeight = mainLayout.height + gap + (srcLayout?.height ?: 0)
-
-            if (totalHeight <= availHeight || fontSize <= 10f) {
+            if (mainLayout.height <= availHeight || fontSize <= 10f) {
                 break
             }
             fontSize -= if (fontSize > 36f) 2.5f else 1.5f
@@ -380,19 +363,36 @@ object HadithGlassRenderer {
         val safeBottom = cardRect.bottom - textPadV
         val rawStartY = when (config.textVAlign) {
             TextVAlign.TOP -> safeTop
-            TextVAlign.BOTTOM -> safeBottom - totalHeight
-            TextVAlign.CENTER -> cardRect.centerY() - totalHeight / 2f
+            TextVAlign.BOTTOM -> safeBottom - mainLayout.height
+            TextVAlign.CENTER -> cardRect.centerY() - mainLayout.height / 2f
         }
-        val startY = rawStartY.coerceIn(safeTop, (safeBottom - totalHeight).coerceAtLeast(safeTop))
+        val startY = rawStartY.coerceIn(safeTop, (safeBottom - mainLayout.height).coerceAtLeast(safeTop))
 
         canvas.save()
         canvas.translate(cardRect.left + textPadH, startY)
         mainLayout.draw(canvas)
-        if (srcLayout != null) {
-            canvas.translate(0f, mainLayout.height + gap)
-            srcLayout.draw(canvas)
-        }
         canvas.restore()
+
+        // Draw Source independently at exact user-chosen (sourcePosX%, sourcePosY%) coordinates
+        if (sourceText.isNotEmpty()) {
+            val srcSize = (fontSize * 0.56f).coerceIn(11f, 44f)
+            srcPaint.textSize = srcSize
+            val srcWidth = srcPaint.measureText(sourceText)
+            val fm = srcPaint.fontMetrics
+            val srcHeight = fm.descent - fm.ascent
+
+            val minX = cardRect.left + cardRect.width() * 0.03f
+            val maxX = (cardRect.right - cardRect.width() * 0.03f - srcWidth).coerceAtLeast(minX)
+            val srcX = minX + (maxX - minX) * (config.sourcePosX.coerceIn(0, 100) / 100f)
+
+            val minY = cardRect.top + cardRect.height() * 0.03f - fm.ascent
+            val maxY = (cardRect.bottom - cardRect.height() * 0.03f - fm.descent).coerceAtLeast(minY)
+            val srcBaselineY = minY + (maxY - minY) * (config.sourcePosY.coerceIn(0, 100) / 100f)
+
+            // Draw with explicit LEFT alignment at computed srcX so X=0 is left edge and X=100 is right edge
+            srcPaint.textAlign = Paint.Align.LEFT
+            canvas.drawText(sourceText, srcX, srcBaselineY, srcPaint)
+        }
     }
 
     /**

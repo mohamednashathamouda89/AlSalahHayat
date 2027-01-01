@@ -293,6 +293,73 @@ fun WidgetEditorScreen(
                         SwitchRow("إظهار المصدر", config.showSource) {
                             applyAndSave(config.copy(showSource = it))
                         }
+                        if (config.showSource) {
+                            GroupDivider()
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "مكان المصدر (أفقي: ${config.sourcePosX}%)",
+                                        color = EditorTextPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "إعادة ضبط",
+                                        color = OneUiBlue,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.clickable {
+                                            applyAndSave(config.copy(sourcePosX = 6, sourcePosY = 82))
+                                        }
+                                    )
+                                }
+                                Slider(
+                                    value = config.sourcePosX.toFloat(),
+                                    onValueChange = {
+                                        config = config.copy(sourcePosX = it.toInt())
+                                    },
+                                    onValueChangeFinished = {
+                                        applyAndSave(config)
+                                    },
+                                    valueRange = 0f..100f,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = OneUiBlue,
+                                        activeTrackColor = OneUiBlue,
+                                        inactiveTrackColor = Color(0xFF3A3A40)
+                                    )
+                                )
+                                Text(
+                                    text = "مكان المصدر (رأسي: ${config.sourcePosY}%)",
+                                    color = EditorTextPrimary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Slider(
+                                    value = config.sourcePosY.toFloat(),
+                                    onValueChange = {
+                                        config = config.copy(sourcePosY = it.toInt())
+                                    },
+                                    onValueChangeFinished = {
+                                        applyAndSave(config)
+                                    },
+                                    valueRange = 0f..100f,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = OneUiBlue,
+                                        activeTrackColor = OneUiBlue,
+                                        inactiveTrackColor = Color(0xFF3A3A40)
+                                    )
+                                )
+                            }
+                        }
                         GroupDivider()
                         DropdownValueRow("الفترة الزمنية", rotationMode.labelAr) {
                             showIntervalDialog = true

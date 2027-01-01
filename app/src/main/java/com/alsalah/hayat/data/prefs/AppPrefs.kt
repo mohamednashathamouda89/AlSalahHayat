@@ -126,6 +126,8 @@ class AppPrefs(context: Context) {
             textVAlign = TextVAlign.fromKey(prefs.getString("${prefix}v_align", "center") ?: "center"),
             showProphetPrefix = prefs.getBoolean("${prefix}show_prefix", true),
             showSource = prefs.getBoolean("${prefix}show_source", true),
+            sourcePosX = prefs.getInt("${prefix}src_x", 6).coerceIn(0, 100),
+            sourcePosY = prefs.getInt("${prefix}src_y", 82).coerceIn(0, 100),
             advancedEnabled = prefs.getBoolean("${prefix}adv_enabled", true),
             paddingPercent = prefs.getInt("${prefix}padding", 5),
             cornersPercent = prefs.getInt("${prefix}corners", 85),
@@ -158,6 +160,8 @@ class AppPrefs(context: Context) {
             .putString("${p}v_align", c.textVAlign.key)
             .putBoolean("${p}show_prefix", c.showProphetPrefix)
             .putBoolean("${p}show_source", c.showSource)
+            .putInt("${p}src_x", c.sourcePosX.coerceIn(0, 100))
+            .putInt("${p}src_y", c.sourcePosY.coerceIn(0, 100))
             .putBoolean("${p}adv_enabled", c.advancedEnabled)
             .putInt("${p}padding", c.paddingPercent)
             .putInt("${p}corners", c.cornersPercent)

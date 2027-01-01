@@ -193,6 +193,8 @@ data class WidgetDesignConfig(
     val textVAlign: TextVAlign = TextVAlign.CENTER,
     val showProphetPrefix: Boolean = true,
     val showSource: Boolean = true,
+    val sourcePosX: Int = 6,  // 0 = physical left edge, 100 = physical right edge
+    val sourcePosY: Int = 82, // 0 = top edge, 100 = bottom edge
     val advancedEnabled: Boolean = true,
     val paddingPercent: Int = 5,
     val cornersPercent: Int = 85,
