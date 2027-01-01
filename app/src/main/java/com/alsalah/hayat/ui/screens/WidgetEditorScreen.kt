@@ -59,7 +59,8 @@ fun WidgetEditorScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    var config by remember { mutableStateOf(prefs.loadWidgetDesign()) }
+    var selectedTarget by remember { mutableStateOf(WidgetTarget.HADITH_GLASS) }
+    var config by remember(selectedTarget) { mutableStateOf(prefs.loadWidgetDesign(selectedTarget)) }
     var rotationMode by remember { mutableStateOf(prefs.rotationMode) }
     var screenOffEnabled by remember { mutableStateOf(prefs.screenOffListenerEnabled) }
     var showCustomizePage by remember { mutableStateOf(false) }
@@ -78,17 +79,22 @@ fun WidgetEditorScreen(
 
     fun applyAndSave(newConfig: WidgetDesignConfig) {
         config = newConfig
-        prefs.saveWidgetDesign(newConfig)
+        prefs.saveWidgetDesign(newConfig, selectedTarget)
         WidgetUpdater.updateAll(context)
     }
 
-    val previewBitmap = remember(config, previewHadith.id) {
+    val isLockTarget = selectedTarget == WidgetTarget.HADITH_LOCK
+    val previewW = if (isLockTarget) 980 else 980
+    val previewH = if (isLockTarget) 380 else 720
+
+    val previewBitmap = remember(config, previewHadith.id, selectedTarget) {
         HadithGlassRenderer.renderWidgetBitmap(
             hadith = previewHadith,
             config = config,
-            widthPx = 980,
-            heightPx = 720,
+            widthPx = previewW,
+            heightPx = previewH,
             includePreviewBackdrop = true,
+            compactLockMode = isLockTarget,
             context = context
         ).asImageBitmap()
     }
@@ -100,15 +106,15 @@ fun WidgetEditorScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Top App Bar (matches screenshots: <  اقتباسات أحاديث   ⋮  ✓)
+        // Top App Bar showing clearly which widget is being edited
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 IconButton(
                     onClick = {
                         if (showCustomizePage) showCustomizePage = false else onBack()
@@ -121,12 +127,19 @@ fun WidgetEditorScreen(
                         modifier = Modifier.size(28.dp)
                     )
                 }
-                Text(
-                    text = if (showCustomizePage) "تخصيص" else "اقتباسات أحاديث",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = EditorTextPrimary
-                )
+                Column {
+                    Text(
+                        text = if (showCustomizePage) "تخصيص • ${selectedTarget.shortLabelAr}" else selectedTarget.shortLabelAr,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = EditorTextPrimary
+                    )
+                    Text(
+                        text = "أنت تعدّل: ${selectedTarget.fullLabelAr}",
+                        fontSize = 11.sp,
+                        color = OneUiBlue
+                    )
+                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -146,11 +159,11 @@ fun WidgetEditorScreen(
                         .clip(CircleShape)
                         .background(OneUiBlue)
                         .clickable {
-                            prefs.saveWidgetDesign(config)
+                            prefs.saveWidgetDesign(config, selectedTarget)
                             WidgetUpdater.updateAll(context)
                             Toast.makeText(
                                 context,
-                                "تم حفظ الإعدادات وتحديث الويدجت ✓",
+                                "تم حفظ «${selectedTarget.shortLabelAr}» وتحديث الويدجت ✓",
                                 Toast.LENGTH_SHORT
                             ).show()
                             if (showCustomizePage) {
@@ -171,12 +184,45 @@ fun WidgetEditorScreen(
             }
         }
 
-        // Fixed Live Preview Hero Box at top
+        // Clear Widget Target Switcher Pills
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(EditorCard)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            WidgetTarget.entries.forEach { target ->
+                val active = selectedTarget == target
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(if (active) OneUiBlue else Color.Transparent)
+                        .clickable { selectedTarget = target }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = target.fullLabelAr.substringBefore(" ("),
+                        fontSize = 13.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) Color.White else EditorTextSecondary
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        // Fixed Live Preview Hero Box matching the selected widget's real shape
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .aspectRatio(980f / 720f)
+                .aspectRatio(previewW.toFloat() / previewH.toFloat())
                 .clip(RoundedCornerShape(24.dp))
         ) {
             Image(

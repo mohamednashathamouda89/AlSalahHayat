@@ -75,7 +75,7 @@ object WidgetUpdater {
         if (ids.isEmpty()) return
 
         val prefs = AppPrefs(context)
-        val config = prefs.loadWidgetDesign()
+        val config = prefs.loadWidgetDesign(com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS)
         val hadith = ContentRepository.getCurrentHadith(context)
         val density = context.resources.displayMetrics.density
 
@@ -118,7 +118,7 @@ object WidgetUpdater {
         if (ids.isEmpty()) return
 
         val prefs = AppPrefs(context)
-        val config = prefs.loadWidgetDesign()
+        val config = prefs.loadWidgetDesign(com.alsalah.hayat.data.model.WidgetTarget.HADITH_LOCK)
         val hadith = ContentRepository.getCurrentHadith(context)
         val density = context.resources.displayMetrics.density
 

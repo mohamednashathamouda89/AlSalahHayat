@@ -107,6 +107,16 @@ enum class WidgetTapAction(val key: String, val labelAr: String) {
     }
 }
 
+enum class WidgetTarget(val key: String, val shortLabelAr: String, val fullLabelAr: String) {
+    HADITH_GLASS("glass", "حديث زجاجي", "حديث زجاجي (الرئيسية وLockStar)"),
+    HADITH_LOCK("lock", "شاشة القفل", "حديث شاشة القفل (OneUI)");
+
+    companion object {
+        fun fromKey(key: String): WidgetTarget =
+            entries.firstOrNull { it.key == key } ?: HADITH_GLASS
+    }
+}
+
 enum class TextHAlign(val key: String, val labelAr: String) {
     CENTER("center", "وسط"),
     START("start", "يمين"),
