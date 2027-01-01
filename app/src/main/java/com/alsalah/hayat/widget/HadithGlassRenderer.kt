@@ -358,7 +358,7 @@ object HadithGlassRenderer {
             srcLayout = if (sourceText.isNotEmpty()) {
                 StaticLayout.Builder
                     .obtain(sourceText, 0, sourceText.length, srcPaint, availWidth)
-                    .setAlignment(align)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                     .setIncludePad(false)
                     .build()
             } else null
