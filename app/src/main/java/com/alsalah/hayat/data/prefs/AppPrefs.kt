@@ -100,10 +100,11 @@ class AppPrefs(context: Context) {
     )
 
     fun loadWidgetDesign(target: WidgetTarget = WidgetTarget.HADITH_GLASS): WidgetDesignConfig {
-        val p = if (target == WidgetTarget.HADITH_LOCK) "wdl_" else "wd_"
-        val hasLockCustom = target == WidgetTarget.HADITH_LOCK && prefs.contains("wdl_fill_mode")
-        val prefix = if (hasLockCustom || target == WidgetTarget.HADITH_GLASS) p else "wd_"
-        val defaultOrn = target == WidgetTarget.HADITH_GLASS
+        val p = target.prefPrefix
+        val hasCustom = target == WidgetTarget.HADITH_GLASS || prefs.contains("${p}fill_mode")
+        val fallbackPrefix = if (target == WidgetTarget.HADITH_PILL && prefs.contains("wdl_fill_mode")) "wdl_" else "wd_"
+        val prefix = if (hasCustom) p else fallbackPrefix
+        val defaultOrn = !target.isCompactDefault && target != WidgetTarget.HADITH_SQUARE
         return WidgetDesignConfig(
             bgEnabled = prefs.getBoolean("${prefix}bg_enabled", true),
             fillMode = WidgetFillMode.fromKey(prefs.getString("${prefix}fill_mode", "blur") ?: "blur"),
@@ -137,7 +138,7 @@ class AppPrefs(context: Context) {
     }
 
     fun saveWidgetDesign(c: WidgetDesignConfig, target: WidgetTarget = WidgetTarget.HADITH_GLASS) {
-        val p = if (target == WidgetTarget.HADITH_LOCK) "wdl_" else "wd_"
+        val p = target.prefPrefix
         prefs.edit()
             .putBoolean("${p}bg_enabled", c.bgEnabled)
             .putString("${p}fill_mode", c.fillMode.key)

@@ -30,7 +30,7 @@ import com.alsalah.hayat.widget.WidgetUpdater
 @Composable
 fun SettingsScreen(
     prefs: AppPrefs,
-    onOpenWidgetEditor: () -> Unit = {}
+    onOpenWidgetEditor: (com.alsalah.hayat.data.model.WidgetTarget) -> Unit = {}
 ) {
     val context = LocalContext.current
     val cities = remember { ContentRepository.getCities(context) }
@@ -46,6 +46,27 @@ fun SettingsScreen(
     var showCityDialog by remember { mutableStateOf(false) }
     var showMethodDialog by remember { mutableStateOf(false) }
     val previewHadith = remember { ContentRepository.getCurrentHadith(context) }
+
+    // Detect currently placed Hadith widgets on the user's Home Screen / Lock Screen
+    val activeWidgets = remember {
+        val mgr = android.appwidget.AppWidgetManager.getInstance(context)
+        val mappings = listOf(
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS to com.alsalah.hayat.widget.HadithGlassWidgetProvider::class.java,
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_TALL to com.alsalah.hayat.widget.HadithTallWidgetProvider::class.java,
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_SQUARE to com.alsalah.hayat.widget.HadithSquareWidgetProvider::class.java,
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_LOCK to com.alsalah.hayat.widget.HadithLockWidgetProvider::class.java,
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_PILL to com.alsalah.hayat.widget.HadithPillWidgetProvider::class.java
+        )
+        mappings.mapNotNull { (target, cls) ->
+            val ids = mgr.getAppWidgetIds(android.content.ComponentName(context, cls))
+            if (ids.isEmpty()) null else {
+                val opts = mgr.getAppWidgetOptions(ids.first())
+                val w = opts.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, target.defaultWDp)
+                val h = opts.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, target.defaultHDp)
+                Triple(target, ids.size, "${w}×${h} dp")
+            }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -68,10 +89,77 @@ fun SettingsScreen(
             )
         }
 
+        // Active Placed Widgets Section
+        item {
+            GlassCard(
+                fillColor = Color(0x1E0A84FF),
+                borderColor = Color(0x4D0A84FF)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (activeWidgets.isNotEmpty())
+                            "الويدجت المفعّلة حالياً على شاشتك (${activeWidgets.size})"
+                        else
+                            "اختر ويدجت لتعديله",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    if (activeWidgets.isNotEmpty()) {
+                        activeWidgets.forEach { (target, count, sizeLabel) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0x22FFFFFF), RoundedCornerShape(14.dp))
+                                    .clickable { onOpenWidgetEditor(target) }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = target.shortLabelAr + if (count > 1) " ($count)" else "",
+                                        color = TextPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "مفعّل • المقاس الحالي: $sizeLabel",
+                                        color = EmeraldAccent,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                                Surface(
+                                    color = Color(0xFF0A84FF),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        text = "تعديل",
+                                        color = Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "أضف أي ويدجت من قائمة الويدجت على شاشة موبايلك، أو اضغط الزر بالأسفل لفتح المحرر.",
+                            color = TextSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+
         // Open Full Liquid Glass Widget Editor Button
         item {
             Button(
-                onClick = onOpenWidgetEditor,
+                onClick = {
+                    onOpenWidgetEditor(activeWidgets.firstOrNull()?.first ?: com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),

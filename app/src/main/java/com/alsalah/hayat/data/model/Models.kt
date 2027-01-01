@@ -107,9 +107,20 @@ enum class WidgetTapAction(val key: String, val labelAr: String) {
     }
 }
 
-enum class WidgetTarget(val key: String, val shortLabelAr: String, val fullLabelAr: String) {
-    HADITH_GLASS("glass", "حديث زجاجي", "حديث زجاجي (الرئيسية وLockStar)"),
-    HADITH_LOCK("lock", "شاشة القفل", "حديث شاشة القفل (OneUI)");
+enum class WidgetTarget(
+    val key: String,
+    val shortLabelAr: String,
+    val fullLabelAr: String,
+    val prefPrefix: String,
+    val defaultWDp: Int,
+    val defaultHDp: Int,
+    val isCompactDefault: Boolean
+) {
+    HADITH_GLASS("glass", "حديث زجاجي (4×2)", "حديث زجاجي 4×2 (الرئيسية وLockStar)", "wd_", 320, 160, false),
+    HADITH_TALL("tall", "حديث طويل (4×3)", "حديث طويل 4×3 (الرئيسية وLockStar)", "wdt_", 320, 260, false),
+    HADITH_SQUARE("square", "حديث مربع (2×2)", "حديث مربع 2×2", "wds_", 170, 170, false),
+    HADITH_LOCK("lock", "شاشة القفل (4×1)", "حديث شاشة القفل 4×1 (OneUI)", "wdl_", 320, 96, true),
+    HADITH_PILL("pill", "شريط صغير (2×1)", "حديث شريط صغير 2×1 (OneUI)", "wdp_", 180, 72, true);
 
     companion object {
         fun fromKey(key: String): WidgetTarget =

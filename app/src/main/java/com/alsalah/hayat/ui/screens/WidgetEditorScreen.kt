@@ -56,10 +56,11 @@ private val ColorSwatches = listOf(
 @Composable
 fun WidgetEditorScreen(
     prefs: AppPrefs,
+    initialTarget: WidgetTarget = WidgetTarget.HADITH_GLASS,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    var selectedTarget by remember { mutableStateOf(WidgetTarget.HADITH_GLASS) }
+    var selectedTarget by remember { mutableStateOf(initialTarget) }
     var config by remember(selectedTarget) { mutableStateOf(prefs.loadWidgetDesign(selectedTarget)) }
     var rotationMode by remember { mutableStateOf(prefs.rotationMode) }
     var screenOffEnabled by remember { mutableStateOf(prefs.screenOffListenerEnabled) }
@@ -77,15 +78,42 @@ fun WidgetEditorScreen(
 
     var previewHadith by remember { mutableStateOf(ContentRepository.getCurrentHadith(context)) }
 
+    // Detect which Hadith widgets are currently active on the user's screen
+    val activeTargets = remember {
+        val mgr = android.appwidget.AppWidgetManager.getInstance(context)
+        val map = mapOf(
+            WidgetTarget.HADITH_GLASS to com.alsalah.hayat.widget.HadithGlassWidgetProvider::class.java,
+            WidgetTarget.HADITH_TALL to com.alsalah.hayat.widget.HadithTallWidgetProvider::class.java,
+            WidgetTarget.HADITH_SQUARE to com.alsalah.hayat.widget.HadithSquareWidgetProvider::class.java,
+            WidgetTarget.HADITH_LOCK to com.alsalah.hayat.widget.HadithLockWidgetProvider::class.java,
+            WidgetTarget.HADITH_PILL to com.alsalah.hayat.widget.HadithPillWidgetProvider::class.java
+        )
+        map.filterValues { cls ->
+            mgr.getAppWidgetIds(android.content.ComponentName(context, cls)).isNotEmpty()
+        }.keys
+    }
+
     fun applyAndSave(newConfig: WidgetDesignConfig) {
         config = newConfig
         prefs.saveWidgetDesign(newConfig, selectedTarget)
         WidgetUpdater.updateAll(context)
     }
 
-    val isLockTarget = selectedTarget == WidgetTarget.HADITH_LOCK
-    val previewW = if (isLockTarget) 980 else 980
-    val previewH = if (isLockTarget) 380 else 720
+    val isLockTarget = selectedTarget.isCompactDefault
+    val previewW = when (selectedTarget) {
+        WidgetTarget.HADITH_SQUARE -> 720
+        WidgetTarget.HADITH_TALL -> 900
+        WidgetTarget.HADITH_PILL -> 780
+        WidgetTarget.HADITH_LOCK -> 980
+        WidgetTarget.HADITH_GLASS -> 980
+    }
+    val previewH = when (selectedTarget) {
+        WidgetTarget.HADITH_SQUARE -> 720
+        WidgetTarget.HADITH_TALL -> 760
+        WidgetTarget.HADITH_PILL -> 300
+        WidgetTarget.HADITH_LOCK -> 360
+        WidgetTarget.HADITH_GLASS -> 620
+    }
 
     val previewBitmap = remember(config, previewHadith.id, selectedTarget) {
         HadithGlassRenderer.renderWidgetBitmap(
@@ -130,7 +158,7 @@ fun WidgetEditorScreen(
                 Column {
                     Text(
                         text = if (showCustomizePage) "تخصيص • ${selectedTarget.shortLabelAr}" else selectedTarget.shortLabelAr,
-                        fontSize = 19.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = EditorTextPrimary
                     )
@@ -184,30 +212,36 @@ fun WidgetEditorScreen(
             }
         }
 
-        // Clear Widget Target Switcher Pills
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(EditorCard)
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        // Scrollable 5-Widget Target Switcher Strip (active widgets show a green dot!)
+        androidx.compose.foundation.lazy.LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            WidgetTarget.entries.forEach { target ->
+            items(WidgetTarget.entries.size) { idx ->
+                val target = WidgetTarget.entries[idx]
                 val active = selectedTarget == target
-                Box(
+                val isPlaced = activeTargets.contains(target)
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(if (active) OneUiBlue else Color.Transparent)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (active) OneUiBlue else EditorCard)
                         .clickable { selectedTarget = target }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (isPlaced) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (active) Color.White else Color(0xFF17D39A))
+                        )
+                    }
                     Text(
-                        text = target.fullLabelAr.substringBefore(" ("),
-                        fontSize = 13.sp,
+                        text = target.shortLabelAr,
+                        fontSize = 12.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         color = if (active) Color.White else EditorTextSecondary
                     )
@@ -221,8 +255,10 @@ fun WidgetEditorScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = 260.dp)
                 .padding(horizontal = 16.dp)
-                .aspectRatio(previewW.toFloat() / previewH.toFloat())
+                .aspectRatio(previewW.toFloat() / previewH.toFloat(), matchHeightConstraintsFirst = true)
+                .align(Alignment.CenterHorizontally)
                 .clip(RoundedCornerShape(24.dp))
         ) {
             Image(

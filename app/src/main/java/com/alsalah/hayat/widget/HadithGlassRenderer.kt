@@ -273,21 +273,22 @@ object HadithGlassRenderer {
         context: Context?
     ) {
         val noBg = !config.bgEnabled
-        val textPadH = cardRect.width() * (if (noBg) 0.025f else 0.06f)
-        val textPadV = cardRect.height() * (if (noBg) 0.03f else if (compactLockMode) 0.06f else 0.065f)
-        val availWidth = (cardRect.width() - textPadH * 2f).toInt().coerceAtLeast(80)
-        val availHeight = (cardRect.height() - textPadV * 2f).coerceAtLeast(40f)
+        val textPadH = cardRect.width() * (if (noBg) 0.03f else 0.06f)
+        val textPadV = cardRect.height() * (if (noBg) 0.03f else if (compactLockMode) 0.055f else 0.06f)
+        val availWidth = (cardRect.width() - textPadH * 2f).toInt().coerceAtLeast(60)
+        // Reserve a small bottom band for the source line if enabled so text fills cleanly without overlap
+        val sourceReserve = if (config.showSource) cardRect.height() * 0.16f else 0f
+        val availHeight = (cardRect.height() - textPadV * 2f - sourceReserve).coerceAtLeast(32f)
 
         val isLightSolid = config.fillMode == WidgetFillMode.COLOR &&
             Color.luminance(config.bgColor) > 0.65f && config.blurOpacity > 40
 
         val mainColor = if (isLightSolid) Color.parseColor("#0F1B1D") else Color.WHITE
-        val srcColor = if (isLightSolid) Color.parseColor("#35504E") else Color.argb(220, 232, 240, 255)
+        val srcColor = if (isLightSolid) Color.parseColor("#35504E") else Color.argb(230, 238, 244, 255)
 
         val tf = loadTypeface(context, config.fontChoice)
         val scaleFactor = config.fontSizePercent.coerceIn(30, 200) / 100f
 
-        // Tall calligraphic fonts (Lateef/Amiri/Scheherazade) have large built-in ascent/descent
         val isTallScript = config.fontChoice in setOf(
             ArabicFontChoice.LATEEF,
             ArabicFontChoice.AMIRI,
@@ -304,69 +305,81 @@ object HadithGlassRenderer {
             rawText
         }
 
-        // Map physical RTL Arabic alignment strictly:
-        // With TextDirectionHeuristics.RTL: ALIGN_NORMAL = RIGHT, ALIGN_OPPOSITE = LEFT
         val align = when (config.textHAlign) {
             TextHAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
-            TextHAlign.START -> Layout.Alignment.ALIGN_NORMAL   // يمين (Right edge)
-            TextHAlign.END -> Layout.Alignment.ALIGN_OPPOSITE   // يسار (Left edge)
+            TextHAlign.START -> Layout.Alignment.ALIGN_NORMAL   // يمين (Right edge in RTL)
+            TextHAlign.END -> Layout.Alignment.ALIGN_OPPOSITE   // يسار (Left edge in RTL)
         }
-
-        // Predictable, linear baseline:
-        // 30% = very compact, 100% = balanced default, 200% = large
-        val baseSize = if (compactLockMode) {
-            min(cardRect.height() * 0.16f, cardRect.width() * 0.044f)
-        } else {
-            when {
-                rawText.length > 140 -> min(cardRect.height() * 0.105f, cardRect.width() * 0.040f)
-                rawText.length > 90 -> min(cardRect.height() * 0.115f, cardRect.width() * 0.044f)
-                else -> min(cardRect.height() * 0.125f, cardRect.width() * 0.048f)
-            }
-        }
-        var fontSize = (baseSize * scaleFactor).coerceIn(10f, 140f)
 
         val sourceText = if (config.showSource) "– ${hadith.source} –" else ""
 
         val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = mainColor
             typeface = tf
-            setShadowLayer(6f, 0f, 1.8f, Color.argb(135, 0, 0, 0))
+            // Stronger crisp dark shadow when transparent so text pops even over bright sky wallpapers
+            setShadowLayer(
+                if (noBg) 10f else 6f,
+                0f,
+                if (noBg) 2.5f else 1.8f,
+                Color.argb(if (noBg) 200 else 135, 0, 0, 0)
+            )
         }
         val srcPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = srcColor
             typeface = tf
-            setShadowLayer(4f, 0f, 1.2f, Color.argb(110, 0, 0, 0))
+            setShadowLayer(
+                if (noBg) 8f else 4f,
+                0f,
+                2f,
+                Color.argb(if (noBg) 190 else 115, 0, 0, 0)
+            )
         }
 
-        val lineSpacingMult = if (isTallScript) 0.92f else 1.08f
+        val lineSpacingMult = if (isTallScript) 0.94f else 1.06f
 
-        // Auto-fit loop: ONLY shrinks if the user's chosen size overflows the widget bounds
-        var mainLayout: StaticLayout
-        while (true) {
-            textPaint.textSize = fontSize
-            mainLayout = StaticLayout.Builder
+        fun buildLayout(size: Float): StaticLayout {
+            textPaint.textSize = size
+            return StaticLayout.Builder
                 .obtain(displayBody, 0, displayBody.length, textPaint, availWidth)
                 .setTextDirection(android.text.TextDirectionHeuristics.RTL)
                 .setAlignment(align)
                 .setLineSpacing(0f, lineSpacingMult)
                 .setIncludePad(false)
                 .build()
+        }
 
-            if (mainLayout.height <= availHeight || fontSize <= 10f) {
-                break
+        // Binary search the exact optimal font size that fills the widget box cleanly (100% = optimal fill!)
+        val targetFillHeight = availHeight * 0.88f
+        var lo = 10f
+        var hi = (min(availWidth.toFloat(), availHeight) * 0.62f).coerceAtLeast(18f).coerceAtMost(150f)
+        repeat(10) {
+            val mid = (lo + hi) / 2f
+            val l = buildLayout(mid)
+            if (l.height <= targetFillHeight) {
+                lo = mid
+            } else {
+                hi = mid
             }
-            fontSize -= if (fontSize > 36f) 2.5f else 1.5f
+        }
+
+        // Apply user's fine-tuning multiplier (100% = exact optimal fill for this widget size)
+        var fontSize = (lo * scaleFactor).coerceIn(10f, 150f)
+        var mainLayout = buildLayout(fontSize)
+        val hardMaxHeight = (cardRect.height() - textPadV * 2f).coerceAtLeast(32f)
+        while (mainLayout.height > hardMaxHeight && fontSize > 10f) {
+            fontSize -= 2f
+            mainLayout = buildLayout(fontSize)
         }
 
         // Vertical alignment clamped strictly inside safe bounds
         val safeTop = cardRect.top + textPadV
-        val safeBottom = cardRect.bottom - textPadV
+        val safeBottom = cardRect.bottom - textPadV - (if (config.showSource) sourceReserve * 0.65f else 0f)
         val rawStartY = when (config.textVAlign) {
             TextVAlign.TOP -> safeTop
             TextVAlign.BOTTOM -> safeBottom - mainLayout.height
-            TextVAlign.CENTER -> cardRect.centerY() - mainLayout.height / 2f
+            TextVAlign.CENTER -> (safeTop + safeBottom) / 2f - mainLayout.height / 2f
         }
-        val startY = rawStartY.coerceIn(safeTop, (safeBottom - mainLayout.height).coerceAtLeast(safeTop))
+        val startY = rawStartY.coerceIn(safeTop, (cardRect.bottom - textPadV - mainLayout.height).coerceAtLeast(safeTop))
 
         canvas.save()
         canvas.translate(cardRect.left + textPadH, startY)
@@ -375,11 +388,10 @@ object HadithGlassRenderer {
 
         // Draw Source independently at exact user-chosen (sourcePosX%, sourcePosY%) coordinates
         if (sourceText.isNotEmpty()) {
-            val srcSize = (fontSize * 0.56f).coerceIn(11f, 44f)
+            val srcSize = (fontSize * 0.56f).coerceIn(12f, 44f)
             srcPaint.textSize = srcSize
             val srcWidth = srcPaint.measureText(sourceText)
             val fm = srcPaint.fontMetrics
-            val srcHeight = fm.descent - fm.ascent
 
             val minX = cardRect.left + cardRect.width() * 0.03f
             val maxX = (cardRect.right - cardRect.width() * 0.03f - srcWidth).coerceAtLeast(minX)
@@ -389,7 +401,6 @@ object HadithGlassRenderer {
             val maxY = (cardRect.bottom - cardRect.height() * 0.03f - fm.descent).coerceAtLeast(minY)
             val srcBaselineY = minY + (maxY - minY) * (config.sourcePosY.coerceIn(0, 100) / 100f)
 
-            // Draw with explicit LEFT alignment at computed srcX so X=0 is left edge and X=100 is right edge
             srcPaint.textAlign = Paint.Align.LEFT
             canvas.drawText(sourceText, srcX, srcBaselineY, srcPaint)
         }

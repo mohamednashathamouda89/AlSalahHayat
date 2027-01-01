@@ -71,10 +71,12 @@ private fun MainScaffold(prefs: AppPrefs) {
     var tab by remember { mutableIntStateOf(0) }
     var pendingAdhkarCat by remember { mutableStateOf<String?>(null) }
     var showWidgetEditor by remember { mutableStateOf(false) }
+    var editorTarget by remember { mutableStateOf(com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS) }
 
     if (showWidgetEditor) {
         com.alsalah.hayat.ui.screens.WidgetEditorScreen(
             prefs = prefs,
+            initialTarget = editorTarget,
             onBack = { showWidgetEditor = false }
         )
         return
@@ -121,7 +123,10 @@ private fun MainScaffold(prefs: AppPrefs) {
                             pendingAdhkarCat = catId
                             tab = 2
                         },
-                        onOpenSettings = { showWidgetEditor = true }
+                        onOpenSettings = {
+                            editorTarget = com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS
+                            showWidgetEditor = true
+                        }
                     )
                     1 -> HadithScreen(prefs = prefs)
                     2 -> AdhkarScreen(
@@ -131,7 +136,10 @@ private fun MainScaffold(prefs: AppPrefs) {
                     )
                     3 -> SettingsScreen(
                         prefs = prefs,
-                        onOpenWidgetEditor = { showWidgetEditor = true }
+                        onOpenWidgetEditor = { target ->
+                            editorTarget = target
+                            showWidgetEditor = true
+                        }
                     )
                 }
             }

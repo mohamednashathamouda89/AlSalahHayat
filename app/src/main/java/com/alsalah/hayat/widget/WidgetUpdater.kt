@@ -157,10 +157,10 @@ object WidgetUpdater {
             context = context,
             mgr = mgr,
             providerClass = HadithSquareWidgetProvider::class.java,
-            target = com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS,
+            target = com.alsalah.hayat.data.model.WidgetTarget.HADITH_SQUARE,
             layoutRes = R.layout.widget_hadith_glass,
-            defaultWDp = 160,
-            defaultHDp = 160,
+            defaultWDp = 170,
+            defaultHDp = 170,
             compact = false,
             reqBase = 340
         )
@@ -171,7 +171,7 @@ object WidgetUpdater {
             context = context,
             mgr = mgr,
             providerClass = HadithTallWidgetProvider::class.java,
-            target = com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS,
+            target = com.alsalah.hayat.data.model.WidgetTarget.HADITH_TALL,
             layoutRes = R.layout.widget_hadith_glass,
             defaultWDp = 320,
             defaultHDp = 260,
@@ -185,10 +185,10 @@ object WidgetUpdater {
             context = context,
             mgr = mgr,
             providerClass = HadithPillWidgetProvider::class.java,
-            target = com.alsalah.hayat.data.model.WidgetTarget.HADITH_LOCK,
+            target = com.alsalah.hayat.data.model.WidgetTarget.HADITH_PILL,
             layoutRes = R.layout.widget_hadith_lock,
             defaultWDp = 180,
-            defaultHDp = 64,
+            defaultHDp = 72,
             compact = true,
             reqBase = 360
         )
