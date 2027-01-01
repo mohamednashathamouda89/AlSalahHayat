@@ -272,8 +272,9 @@ object HadithGlassRenderer {
         compactLockMode: Boolean,
         context: Context?
     ) {
-        val textPadH = cardRect.width() * 0.075f
-        val textPadV = cardRect.height() * (if (compactLockMode) 0.10f else 0.085f)
+        val noBg = !config.bgEnabled
+        val textPadH = cardRect.width() * (if (noBg) 0.025f else 0.06f)
+        val textPadV = cardRect.height() * (if (noBg) 0.03f else if (compactLockMode) 0.06f else 0.065f)
         val availWidth = (cardRect.width() - textPadH * 2f).toInt().coerceAtLeast(80)
         val availHeight = (cardRect.height() - textPadV * 2f).coerceAtLeast(40f)
 
@@ -284,7 +285,17 @@ object HadithGlassRenderer {
         val srcColor = if (isLightSolid) Color.parseColor("#35504E") else Color.argb(220, 232, 240, 255)
 
         val tf = loadTypeface(context, config.fontChoice)
-        val scaleFactor = config.fontSizePercent.coerceIn(60, 160) / 100f
+        val scaleFactor = config.fontSizePercent.coerceIn(60, 220) / 100f
+
+        // Tall calligraphic fonts (Lateef/Amiri/Scheherazade) have large built-in ascent/descent
+        val isTallScript = config.fontChoice in setOf(
+            ArabicFontChoice.LATEEF,
+            ArabicFontChoice.AMIRI,
+            ArabicFontChoice.AMIRI_BOLD,
+            ArabicFontChoice.SCHEHERAZADE,
+            ArabicFontChoice.MIRZA,
+            ArabicFontChoice.AREF_RUQAA
+        )
 
         val rawText = hadith.text.trim()
         val displayBody = if (config.showProphetPrefix && !rawText.contains("رسول الله") && !rawText.contains("رَسُولُ اللَّهِ")) {
@@ -301,29 +312,31 @@ object HadithGlassRenderer {
         }
 
         var fontSize = (if (compactLockMode) {
-            min(cardRect.height() * 0.24f, cardRect.width() * 0.048f)
+            min(cardRect.height() * 0.28f, cardRect.width() * 0.068f)
         } else {
             when {
-                rawText.length > 140 -> cardRect.width() * 0.046f
-                rawText.length > 90 -> cardRect.width() * 0.052f
-                else -> cardRect.width() * 0.058f
+                rawText.length > 140 -> cardRect.width() * 0.056f
+                rawText.length > 90 -> cardRect.width() * 0.064f
+                else -> cardRect.width() * 0.072f
             }
-        } * scaleFactor).coerceIn(14f, 88f)
+        } * (if (isTallScript) 1.22f else 1.0f) * scaleFactor).coerceIn(18f, 150f)
 
         val sourceText = if (config.showSource) "– ${hadith.source} –" else ""
 
         val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = mainColor
             typeface = tf
-            setShadowLayer(6f, 0f, 2f, Color.argb(120, 0, 0, 0))
+            setShadowLayer(7f, 0f, 2f, Color.argb(145, 0, 0, 0))
         }
         val srcPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = srcColor
             typeface = tf
-            setShadowLayer(4f, 0f, 1.5f, Color.argb(100, 0, 0, 0))
+            setShadowLayer(4f, 0f, 1.5f, Color.argb(115, 0, 0, 0))
         }
 
-        // Auto-fit loop: guarantee the entire ﷺ prefix + Hadith + source NEVER clips!
+        val lineSpacingMult = if (isTallScript) 0.90f else 1.06f
+
+        // Auto-fit loop: tighten padding so tall Arabic fonts never shrink unnecessarily
         var mainLayout: StaticLayout
         var srcLayout: StaticLayout?
         var gap: Float
@@ -331,30 +344,29 @@ object HadithGlassRenderer {
 
         while (true) {
             textPaint.textSize = fontSize
-            srcPaint.textSize = (fontSize * 0.58f).coerceAtLeast(11f)
-            val lineSpacingMult = if (fontSize < 24f) 1.15f else 1.24f
+            srcPaint.textSize = (fontSize * 0.54f).coerceAtLeast(14f)
             mainLayout = StaticLayout.Builder
                 .obtain(displayBody, 0, displayBody.length, textPaint, availWidth)
                 .setAlignment(align)
-                .setLineSpacing(2f, lineSpacingMult)
-                .setIncludePad(true)
+                .setLineSpacing(0f, lineSpacingMult)
+                .setIncludePad(false)
                 .build()
 
             srcLayout = if (sourceText.isNotEmpty()) {
                 StaticLayout.Builder
                     .obtain(sourceText, 0, sourceText.length, srcPaint, availWidth)
                     .setAlignment(align)
-                    .setIncludePad(true)
+                    .setIncludePad(false)
                     .build()
             } else null
 
-            gap = if (srcLayout != null) fontSize * 0.34f else 0f
+            gap = if (srcLayout != null) fontSize * (if (isTallScript) 0.14f else 0.28f) else 0f
             totalHeight = mainLayout.height + gap + (srcLayout?.height ?: 0)
 
-            if (totalHeight <= availHeight || fontSize <= 12f) {
+            if (totalHeight <= availHeight * 1.04f || fontSize <= 18f) {
                 break
             }
-            fontSize -= if (fontSize > 32f) 2.5f else 1.5f
+            fontSize -= if (fontSize > 42f) 3f else 2f
         }
 
         // Vertical alignment clamped strictly inside safe bounds

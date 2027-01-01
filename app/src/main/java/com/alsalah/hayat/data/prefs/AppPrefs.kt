@@ -121,7 +121,7 @@ class AppPrefs(context: Context) {
             highlightStrength = prefs.getInt("${prefix}hl_strength", 90),
             highlightThickness = prefs.getInt("${prefix}hl_thickness", 70),
             fontChoice = ArabicFontChoice.fromKey(prefs.getString("${prefix}font", "el_messiri") ?: "el_messiri"),
-            fontSizePercent = prefs.getInt("${prefix}font_size", 100).coerceIn(60, 160),
+            fontSizePercent = prefs.getInt("${prefix}font_size", 100).coerceIn(60, 220),
             textHAlign = TextHAlign.fromKey(prefs.getString("${prefix}h_align", "center") ?: "center"),
             textVAlign = TextVAlign.fromKey(prefs.getString("${prefix}v_align", "center") ?: "center"),
             showProphetPrefix = prefs.getBoolean("${prefix}show_prefix", true),
@@ -153,7 +153,7 @@ class AppPrefs(context: Context) {
             .putInt("${p}hl_strength", c.highlightStrength)
             .putInt("${p}hl_thickness", c.highlightThickness)
             .putString("${p}font", c.fontChoice.key)
-            .putInt("${p}font_size", c.fontSizePercent.coerceIn(60, 160))
+            .putInt("${p}font_size", c.fontSizePercent.coerceIn(60, 220))
             .putString("${p}h_align", c.textHAlign.key)
             .putString("${p}v_align", c.textVAlign.key)
             .putBoolean("${p}show_prefix", c.showProphetPrefix)
