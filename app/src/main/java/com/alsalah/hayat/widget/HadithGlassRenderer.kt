@@ -304,11 +304,12 @@ object HadithGlassRenderer {
             rawText
         }
 
-        // Map RTL Arabic alignment cleanly
+        // Map physical RTL Arabic alignment strictly:
+        // With TextDirectionHeuristics.RTL: ALIGN_NORMAL = RIGHT, ALIGN_OPPOSITE = LEFT
         val align = when (config.textHAlign) {
             TextHAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
-            TextHAlign.START -> Layout.Alignment.ALIGN_OPPOSITE // Right in LTR canvas -> Arabic start
-            TextHAlign.END -> Layout.Alignment.ALIGN_NORMAL     // Left in LTR canvas -> Arabic end
+            TextHAlign.START -> Layout.Alignment.ALIGN_NORMAL   // يمين (Right edge)
+            TextHAlign.END -> Layout.Alignment.ALIGN_OPPOSITE   // يسار (Left edge)
         }
 
         // Predictable, linear baseline:
@@ -350,6 +351,7 @@ object HadithGlassRenderer {
             srcPaint.textSize = (fontSize * 0.56f).coerceAtLeast(9f)
             mainLayout = StaticLayout.Builder
                 .obtain(displayBody, 0, displayBody.length, textPaint, availWidth)
+                .setTextDirection(android.text.TextDirectionHeuristics.RTL)
                 .setAlignment(align)
                 .setLineSpacing(0f, lineSpacingMult)
                 .setIncludePad(false)
@@ -358,7 +360,8 @@ object HadithGlassRenderer {
             srcLayout = if (sourceText.isNotEmpty()) {
                 StaticLayout.Builder
                     .obtain(sourceText, 0, sourceText.length, srcPaint, availWidth)
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setTextDirection(android.text.TextDirectionHeuristics.RTL)
+                    .setAlignment(Layout.Alignment.ALIGN_OPPOSITE) // Physical LEFT edge in RTL
                     .setIncludePad(false)
                     .build()
             } else null
