@@ -22,10 +22,14 @@ import com.alsalah.hayat.data.repo.ContentRepository
  */
 class ScreenUnlockService : Service() {
     private var receiverRegistered = false
+    private var lastScreenOffMillis = 0L
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                val now = System.currentTimeMillis()
+                if (now - lastScreenOffMillis < 3_000L) return
+                lastScreenOffMillis = now
                 ContentRepository.advanceHadith(context)
                 WidgetUpdater.updateHadithGlass(context)
                 WidgetUpdater.updateHadithLock(context)

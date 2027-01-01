@@ -58,7 +58,8 @@ object PrayerAlarmScheduler {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        setExactOrFallback(context, next.epochMillis, pi)
+        val safeTriggerAt = next.epochMillis.coerceAtLeast(System.currentTimeMillis() + 60_000L)
+        setExactOrFallback(context, safeTriggerAt, pi)
     }
 
     private fun scheduleAdhkarReminder(
@@ -111,7 +112,8 @@ object PrayerAlarmScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val am = context.getSystemService(AlarmManager::class.java) ?: return
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+        // Non-wakeup RTC so Hadith rotation never wakes the screen or device from sleep
+        am.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pi)
     }
 
     private fun setExactOrFallback(context: Context, triggerAt: Long, pi: PendingIntent) {
