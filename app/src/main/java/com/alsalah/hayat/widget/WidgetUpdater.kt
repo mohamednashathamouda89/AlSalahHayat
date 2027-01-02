@@ -33,6 +33,17 @@ object WidgetUpdater {
         updateAdhkarTasbih(context, mgr)
     }
 
+    fun updateTarget(context: Context, target: com.alsalah.hayat.data.model.WidgetTarget) {
+        val mgr = AppWidgetManager.getInstance(context)
+        when (target) {
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_GLASS -> updateHadithGlass(context, mgr)
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_TALL -> updateHadithTall(context, mgr)
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_SQUARE -> updateHadithSquare(context, mgr)
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_LOCK -> updateHadithLock(context, mgr)
+            com.alsalah.hayat.data.model.WidgetTarget.HADITH_PILL -> updateHadithPill(context, mgr)
+        }
+    }
+
     private fun backgroundRes(style: GlassStyle): Int = when (style) {
         GlassStyle.DARK -> R.drawable.bg_widget_glass_dark
         GlassStyle.EMERALD -> R.drawable.bg_widget_glass_emerald
@@ -86,8 +97,8 @@ object WidgetUpdater {
             val opts = mgr.getAppWidgetOptions(id)
             val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320).coerceIn(140, 520)
             val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160).coerceIn(72, 420)
-            val wPx = (wDp * density).toInt().coerceIn(480, 1100)
-            val hPx = (hDp * density).toInt().coerceIn(220, 900)
+            val wPx = (wDp * density * 0.7f).toInt().coerceIn(360, 760)
+            val hPx = (hDp * density * 0.7f).toInt().coerceIn(160, 560)
 
             val bmp = HadithGlassRenderer.renderWidgetBitmap(
                 hadith = hadith,
@@ -129,8 +140,8 @@ object WidgetUpdater {
             val opts = mgr.getAppWidgetOptions(id)
             val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320).coerceIn(140, 520)
             val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 96).coerceIn(60, 260)
-            val wPx = (wDp * density).toInt().coerceIn(520, 1080)
-            val hPx = (hDp * density).toInt().coerceIn(240, 600)
+            val wPx = (wDp * density * 0.7f).toInt().coerceIn(380, 760)
+            val hPx = (hDp * density * 0.7f).toInt().coerceIn(160, 400)
 
             val bmp = HadithGlassRenderer.renderWidgetBitmap(
                 hadith = hadith,
@@ -217,8 +228,8 @@ object WidgetUpdater {
             val opts = mgr.getAppWidgetOptions(id)
             val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, defaultWDp).coerceIn(100, 560)
             val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, defaultHDp).coerceIn(48, 480)
-            val wPx = (wDp * density).toInt().coerceIn(360, 1120)
-            val hPx = (hDp * density).toInt().coerceIn(160, 960)
+            val wPx = (wDp * density * 0.7f).toInt().coerceIn(320, 760)
+            val hPx = (hDp * density * 0.7f).toInt().coerceIn(130, 620)
 
             val bmp = HadithGlassRenderer.renderWidgetBitmap(
                 hadith = hadith,

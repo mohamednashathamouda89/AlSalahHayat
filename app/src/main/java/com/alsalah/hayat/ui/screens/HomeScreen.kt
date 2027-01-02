@@ -37,19 +37,33 @@ fun HomeScreen(
     onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var currentHadith by remember { mutableStateOf(ContentRepository.getCurrentHadith(context)) }
     var isFav by remember { mutableStateOf(prefs.favoriteHadithIds.contains(currentHadith.id)) }
+    var isResumed by remember { mutableStateOf(true) }
 
-    // Ticks only while HomeScreen is visible on screen (zero background battery cost)
-    LaunchedEffect(Unit) {
-        while (true) {
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            isResumed = event == androidx.lifecycle.Lifecycle.Event.ON_RESUME ||
+                event == androidx.lifecycle.Lifecycle.Event.ON_START
+            if (isResumed) now = System.currentTimeMillis()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Ticks ONLY while the screen is actually visible & resumed (0% CPU in background!)
+    LaunchedEffect(isResumed) {
+        while (isResumed) {
             delay(1000L)
             now = System.currentTimeMillis()
         }
     }
 
-    val schedule: DayPrayerSchedule = remember(now / 1000L, prefs.cityName, prefs.calcMethod) {
+    // Recalculate astronomical prayer schedule once per minute (not every second)
+    val currentMinute = now / 60_000L
+    val baseSchedule: DayPrayerSchedule = remember(currentMinute, prefs.cityName, prefs.calcMethod) {
         PrayerTimesCalculator.calculateDay(
             lat = prefs.cityLat,
             lon = prefs.cityLon,
@@ -60,6 +74,8 @@ fun HomeScreen(
             nowMillis = now
         )
     }
+    val remainingMillis = (baseSchedule.nextPrayer.epochMillis - now).coerceAtLeast(0L)
+    val schedule = baseSchedule.copy(remainingMillis = remainingMillis)
 
     LazyColumn(
         modifier = Modifier

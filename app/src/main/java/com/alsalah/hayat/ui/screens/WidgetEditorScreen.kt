@@ -96,7 +96,7 @@ fun WidgetEditorScreen(
     fun applyAndSave(newConfig: WidgetDesignConfig) {
         config = newConfig
         prefs.saveWidgetDesign(newConfig, selectedTarget)
-        WidgetUpdater.updateAll(context)
+        WidgetUpdater.updateTarget(context, selectedTarget)
     }
 
     val isLockTarget = selectedTarget.isCompactDefault

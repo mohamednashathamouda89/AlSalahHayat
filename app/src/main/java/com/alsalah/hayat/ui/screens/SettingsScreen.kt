@@ -277,9 +277,9 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("تبديل مع كل قفل للشاشة", fontSize = 14.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
+                            Text("تبديل مع كل قفل للشاشة (خدمة خلفية)", fontSize = 14.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
                             Text(
-                                "يسمع لحدث قفل الشاشة فقط بدون أي عداد أو Polling في الخلفية",
+                                "اتركه مغلقاً لأقل استهلاك للبطارية (~0%) واستخدم التحديث اليدوي أو كل ساعة/يوم",
                                 fontSize = 11.sp,
                                 color = TextSecondary
                             )
